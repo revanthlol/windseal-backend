@@ -1,12 +1,14 @@
-"""Paginated transaction & accounting list endpoints."""
+"""Paginated transaction & accounting endpoints (list + detail + ERP-native creation)."""
 
 from __future__ import annotations
 
+import json
 from typing import Any
 
 import frappe
 
-from windseal_core.utils.auth import READ_ROLES, require_roles
+from windseal_core.utils.auth import READ_ROLES, WRITE_CRM_ROLES, require_roles
+from windseal_core.utils.idempotency import execute_idempotent
 from windseal_core.utils.pagination import paginated_envelope, parse_pagination
 
 TRANSACTION_FIELDS: dict[str, list[str]] = {
@@ -114,9 +116,21 @@ def _list_tx(
     return paginated_envelope(rows, total, p, ps)
 
 
+def _get_tx(doctype: str, name: str) -> dict[str, Any]:
+    require_roles(READ_ROLES)
+    if not name or not frappe.db.exists(doctype, name):
+        frappe.throw(f"{doctype} '{name}' not found.", frappe.DoesNotExistError)
+    return frappe.get_doc(doctype, name).as_dict()
+
+
 @frappe.whitelist(methods=["GET"])
 def list_sales_invoices(page: int = 1, page_size: int = 25, from_date: str | None = None, to_date: str | None = None, status: str | None = None) -> dict[str, Any]:
     return _list_tx("Sales Invoice", page, page_size, from_date, to_date, status, "posting_date")
+
+
+@frappe.whitelist(methods=["GET"])
+def get_sales_invoice(name: str) -> dict[str, Any]:
+    return _get_tx("Sales Invoice", name)
 
 
 @frappe.whitelist(methods=["GET"])
@@ -125,8 +139,18 @@ def list_purchase_invoices(page: int = 1, page_size: int = 25, from_date: str | 
 
 
 @frappe.whitelist(methods=["GET"])
+def get_purchase_invoice(name: str) -> dict[str, Any]:
+    return _get_tx("Purchase Invoice", name)
+
+
+@frappe.whitelist(methods=["GET"])
 def list_payment_entries(page: int = 1, page_size: int = 25, from_date: str | None = None, to_date: str | None = None, status: str | None = None) -> dict[str, Any]:
     return _list_tx("Payment Entry", page, page_size, from_date, to_date, status, "posting_date")
+
+
+@frappe.whitelist(methods=["GET"])
+def get_payment_entry(name: str) -> dict[str, Any]:
+    return _get_tx("Payment Entry", name)
 
 
 @frappe.whitelist(methods=["GET"])
@@ -135,10 +159,100 @@ def list_journal_entries(page: int = 1, page_size: int = 25, from_date: str | No
 
 
 @frappe.whitelist(methods=["GET"])
+def get_journal_entry(name: str) -> dict[str, Any]:
+    return _get_tx("Journal Entry", name)
+
+
+@frappe.whitelist(methods=["GET"])
 def list_quotations(page: int = 1, page_size: int = 25, from_date: str | None = None, to_date: str | None = None, status: str | None = None) -> dict[str, Any]:
     return _list_tx("Quotation", page, page_size, from_date, to_date, status, "transaction_date")
 
 
 @frappe.whitelist(methods=["GET"])
+def get_quotation(name: str) -> dict[str, Any]:
+    return _get_tx("Quotation", name)
+
+
+@frappe.whitelist(methods=["POST"])
+def create_quotation(
+    party_name: str,
+    items: str | list[dict[str, Any]],
+    quotation_to: str = "Customer",
+    transaction_date: str | None = None,
+    valid_till: str | None = None,
+    idempotency_key: str | None = None,
+) -> dict[str, Any]:
+    """Create a draft ERPNext Quotation idempotently."""
+    require_roles(WRITE_CRM_ROLES)
+    parsed_items = json.loads(items) if isinstance(items, str) else items
+    if not parsed_items:
+        frappe.throw("At least one quotation item is required.")
+
+    payload: dict[str, Any] = {
+        "doctype": "Quotation",
+        "quotation_to": quotation_to,
+        "party_name": party_name,
+        "items": parsed_items,
+    }
+    if transaction_date:
+        payload["transaction_date"] = transaction_date
+    if valid_till:
+        payload["valid_till"] = valid_till
+
+    def _run() -> dict[str, Any]:
+        doc = frappe.get_doc(payload)
+        doc.insert()
+        return {"name": doc.name, "status": doc.status, "grand_total": doc.grand_total}
+
+    return execute_idempotent(
+        endpoint="windseal_core.api.v1.transactions.create_quotation",
+        payload=payload,
+        handler=_run,
+        idempotency_key=idempotency_key,
+    )
+
+
+@frappe.whitelist(methods=["GET"])
 def list_sales_orders(page: int = 1, page_size: int = 25, from_date: str | None = None, to_date: str | None = None, status: str | None = None) -> dict[str, Any]:
     return _list_tx("Sales Order", page, page_size, from_date, to_date, status, "transaction_date")
+
+
+@frappe.whitelist(methods=["GET"])
+def get_sales_order(name: str) -> dict[str, Any]:
+    return _get_tx("Sales Order", name)
+
+
+@frappe.whitelist(methods=["POST"])
+def create_sales_order(
+    customer: str,
+    delivery_date: str,
+    items: str | list[dict[str, Any]],
+    transaction_date: str | None = None,
+    idempotency_key: str | None = None,
+) -> dict[str, Any]:
+    """Create a draft ERPNext Sales Order idempotently."""
+    require_roles(WRITE_CRM_ROLES)
+    parsed_items = json.loads(items) if isinstance(items, str) else items
+    if not parsed_items:
+        frappe.throw("At least one sales order item is required.")
+
+    payload: dict[str, Any] = {
+        "doctype": "Sales Order",
+        "customer": customer,
+        "delivery_date": delivery_date,
+        "items": parsed_items,
+    }
+    if transaction_date:
+        payload["transaction_date"] = transaction_date
+
+    def _run() -> dict[str, Any]:
+        doc = frappe.get_doc(payload)
+        doc.insert()
+        return {"name": doc.name, "status": doc.status, "grand_total": doc.grand_total}
+
+    return execute_idempotent(
+        endpoint="windseal_core.api.v1.transactions.create_sales_order",
+        payload=payload,
+        handler=_run,
+        idempotency_key=idempotency_key,
+    )

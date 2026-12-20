@@ -312,6 +312,18 @@ def list_reconcile_reports(page: int = 1, page_size: int = 25) -> dict[str, Any]
     return paginated_envelope(rows, total, p, ps)
 
 
+@frappe.whitelist(methods=["GET"])
+def get_reconcile_report(report_name: str) -> dict[str, Any]:
+    """Fetch a reconciliation report along with all line-level variance entries."""
+    require_roles(READ_ROLES)
+    if not report_name or not frappe.db.exists("Windseal Reconcile Report", report_name):
+        frappe.throw(
+            f"Windseal Reconcile Report '{report_name}' not found.",
+            frappe.DoesNotExistError,
+        )
+    return frappe.get_doc("Windseal Reconcile Report", report_name).as_dict()
+
+
 @frappe.whitelist(methods=["POST"])
 def signoff_reconcile_report(
     report_name: str,

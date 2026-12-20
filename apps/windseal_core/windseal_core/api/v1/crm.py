@@ -16,14 +16,38 @@ def list_leads(
     page: int = 1,
     page_size: int = 25,
     status: str | None = None,
+    search: str | None = None,
 ) -> dict[str, Any]:
     require_roles(READ_ROLES)
     p, ps, offset = parse_pagination(page, page_size)
     filters = {"status": status} if status else {}
-    total = frappe.db.count("Lead", filters=filters)
+    or_filters = None
+    if search and search.strip():
+        like = f"%{search.strip()}%"
+        or_filters = [
+            ["lead_name", "like", like],
+            ["company_name", "like", like],
+            ["email_id", "like", like],
+            ["mobile_no", "like", like],
+        ]
+
+    if or_filters:
+        total = len(
+            frappe.get_all(
+                "Lead",
+                filters=filters,
+                or_filters=or_filters,
+                pluck="name",
+                limit_page_length=0,
+            )
+        )
+    else:
+        total = frappe.db.count("Lead", filters=filters)
+
     rows = frappe.get_all(
         "Lead",
         filters=filters,
+        or_filters=or_filters,
         fields=[
             "name",
             "lead_name",
@@ -39,6 +63,14 @@ def list_leads(
         page_length=ps,
     )
     return paginated_envelope(rows, total, p, ps)
+
+
+@frappe.whitelist(methods=["GET"])
+def get_lead(name: str) -> dict[str, Any]:
+    require_roles(READ_ROLES)
+    if not name or not frappe.db.exists("Lead", name):
+        frappe.throw(f"Lead '{name}' not found.", frappe.DoesNotExistError)
+    return frappe.get_doc("Lead", name).as_dict()
 
 
 @frappe.whitelist(methods=["POST"])
@@ -68,6 +100,34 @@ def create_lead(
 
     return execute_idempotent(
         endpoint="windseal_core.api.v1.crm.create_lead",
+        payload=payload,
+        handler=_run,
+        idempotency_key=idempotency_key,
+    )
+
+
+@frappe.whitelist(methods=["POST"])
+def update_lead_status(
+    name: str,
+    status: str,
+    idempotency_key: str | None = None,
+) -> dict[str, Any]:
+    """Update a Lead's pipeline status idempotently."""
+    require_roles(WRITE_CRM_ROLES)
+    allowed = {"Lead", "Open", "Replied", "Opportunity", "Quotation", "Lost Quotation", "Interested", "Converted", "Do Not Contact"}
+    if status not in allowed:
+        frappe.throw(f"Invalid Lead status: {status}")
+
+    payload = {"name": name, "status": status}
+
+    def _run() -> dict[str, Any]:
+        doc = frappe.get_doc("Lead", name)
+        doc.status = status
+        doc.save()
+        return {"name": doc.name, "status": doc.status}
+
+    return execute_idempotent(
+        endpoint="windseal_core.api.v1.crm.update_lead_status",
         payload=payload,
         handler=_run,
         idempotency_key=idempotency_key,

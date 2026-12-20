@@ -295,6 +295,9 @@ def create_reconcile_report(
             "period_to": period_to or None,
             "sync_batch": sync_batch or None,
             "tolerance": tolerance,
+            "overall_status": result["overall_status"],
+            "total_variance": result["total_variance"],
+            "drift_line_count": result["drift_line_count"],
             "lines": result["lines"],
         }
     )

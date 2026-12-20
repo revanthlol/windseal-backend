@@ -1,0 +1,50 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+
+jobs:
+  python-tests:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: pip install pytest
+      - run: pytest -v
+      - run: python -m compileall -q apps/windseal_core/windseal_core
+
+  go-agent:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-go@v5
+        with:
+          go-version: "1.23"
+      - name: Run Go tests
+        working-directory: tally-agent
+        run: go test -race -v ./...
+      - name: Cross-compile static Windows binary
+        working-directory: tally-agent
+        run: GOOS=windows GOARCH=amd64 CGO_ENABLED=0 go build -trimpath -ldflags="-s -w" -o bin/windseal-tally-agent.exe ./cmd/windseal-tally-agent
+
+  validate-configs:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Validate JSON files
+        run: find apps infra -name '*.json' -print0 | xargs -0 -n1 jq empty
+      - name: Validate shell scripts
+        run: bash -n infra/scripts/*.sh
+      - name: Validate YAML files
+        run: |
+          python3 -c '
+          import pathlib, sys, yaml
+          for p in list(pathlib.Path("infra").rglob("*.yaml")) + list(pathlib.Path("docs").rglob("*.yaml")):
+              yaml.safe_load(p.read_text())
+          print("All YAML files valid.")
+          '

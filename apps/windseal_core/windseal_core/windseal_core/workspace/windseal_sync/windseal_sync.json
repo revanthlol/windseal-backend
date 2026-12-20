@@ -1,0 +1,75 @@
+{
+  "charts": [],
+  "content": "[{\"id\":\"hdr1\",\"type\":\"header\",\"data\":{\"text\":\"<span class=\\\"h4\\\"><b>Windseal Sync & Control</b></span>\",\"col\":12}},{\"id\":\"sc1\",\"type\":\"shortcut\",\"data\":{\"shortcut_name\":\"Sync Settings\",\"col\":3}},{\"id\":\"sc2\",\"type\":\"shortcut\",\"data\":{\"shortcut_name\":\"Tally Mappings\",\"col\":3}},{\"id\":\"sc3\",\"type\":\"shortcut\",\"data\":{\"shortcut_name\":\"Sync Batches\",\"col\":3}},{\"id\":\"sc4\",\"type\":\"shortcut\",\"data\":{\"shortcut_name\":\"Reconcile Reports\",\"col\":3}},{\"id\":\"sc5\",\"type\":\"shortcut\",\"data\":{\"shortcut_name\":\"Sync Logs\",\"col\":4}},{\"id\":\"sc6\",\"type\":\"shortcut\",\"data\":{\"shortcut_name\":\"Tally Outbox\",\"col\":4}},{\"id\":\"sc7\",\"type\":\"shortcut\",\"data\":{\"shortcut_name\":\"Idempotency Records\",\"col\":4}}]",
+  "custom_blocks": [],
+  "docstatus": 0,
+  "doctype": "Workspace",
+  "hide_custom": 0,
+  "idx": 0,
+  "is_hidden": 0,
+  "label": "Windseal Sync",
+  "links": [],
+  "module": "Windseal Core",
+  "name": "Windseal Sync",
+  "number_cards": [],
+  "public": 1,
+  "quick_lists": [],
+  "roles": [
+    { "role": "System Manager" },
+    { "role": "Windseal Admin" },
+    { "role": "Windseal Accounts" },
+    { "role": "Windseal Auditor" }
+  ],
+  "shortcuts": [
+    {
+      "color": "Blue",
+      "doc_view": "",
+      "label": "Sync Settings",
+      "link_to": "Windseal Sync Settings",
+      "type": "DocType"
+    },
+    {
+      "color": "Orange",
+      "doc_view": "List",
+      "label": "Tally Mappings",
+      "link_to": "Windseal Tally Mapping",
+      "type": "DocType"
+    },
+    {
+      "color": "Green",
+      "doc_view": "List",
+      "label": "Sync Batches",
+      "link_to": "Windseal Sync Batch",
+      "type": "DocType"
+    },
+    {
+      "color": "Red",
+      "doc_view": "List",
+      "label": "Reconcile Reports",
+      "link_to": "Windseal Reconcile Report",
+      "type": "DocType"
+    },
+    {
+      "color": "Grey",
+      "doc_view": "List",
+      "label": "Sync Logs",
+      "link_to": "Windseal Sync Log",
+      "type": "DocType"
+    },
+    {
+      "color": "Yellow",
+      "doc_view": "List",
+      "label": "Tally Outbox",
+      "link_to": "Windseal Tally Outbox",
+      "type": "DocType"
+    },
+    {
+      "color": "Cyan",
+      "doc_view": "List",
+      "label": "Idempotency Records",
+      "link_to": "Windseal Idempotency Record",
+      "type": "DocType"
+    }
+  ],
+  "title": "Windseal Sync"
+}

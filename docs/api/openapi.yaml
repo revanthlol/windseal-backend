@@ -1,7 +1,7 @@
 openapi: 3.1.0
 info:
   title: Windseal ERP + CRM Backend API
-  version: 0.1.0
+  version: 0.2.0
   description: |
     Versioned API exposed by the `windseal_core` Frappe v16 app.
 
@@ -70,6 +70,9 @@ paths:
       responses:
         "200":
           description: Paginated batches
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/PaginatedEnvelope" }
   /api/method/windseal_core.api.v1.sync.list_sync_logs:
     get:
       summary: Paginated per-record sync logs
@@ -88,6 +91,9 @@ paths:
       responses:
         "200":
           description: Paginated sync logs
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/PaginatedEnvelope" }
   /api/method/windseal_core.api.v1.sync.list_mappings:
     get:
       summary: List pluggable Tally -> ERPNext mapping rules
@@ -100,6 +106,9 @@ paths:
       responses:
         "200":
           description: Paginated mapping rules
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/PaginatedEnvelope" }
   /api/method/windseal_core.api.v1.sync.upsert_mapping:
     post:
       summary: Create or update a Tally mapping rule (Accounts / Admin)
@@ -136,6 +145,20 @@ paths:
       responses:
         "200":
           description: Paginated reconciliation reports
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/PaginatedEnvelope" }
+  /api/method/windseal_core.api.v1.sync.get_reconcile_report:
+    get:
+      summary: Fetch one reconciliation report including all variance lines
+      parameters:
+        - name: report_name
+          in: query
+          required: true
+          schema: { type: string }
+      responses:
+        "200":
+          description: Full reconciliation report document
   /api/method/windseal_core.api.v1.sync.signoff_reconcile_report:
     post:
       summary: Mark a reconciliation report as signed off by accountant
@@ -156,7 +179,7 @@ paths:
           description: Signed-off report metadata
   /api/method/windseal_core.api.v1.masters.list_customers:
     get:
-      summary: Paginated Customer list
+      summary: Paginated Customer list with multi-field search
       parameters:
         - $ref: "#/components/parameters/Page"
         - $ref: "#/components/parameters/PageSize"
@@ -169,9 +192,44 @@ paths:
       responses:
         "200":
           description: Paginated customers
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/PaginatedEnvelope" }
+  /api/method/windseal_core.api.v1.masters.get_customer:
+    get:
+      summary: Get Customer detail
+      parameters:
+        - $ref: "#/components/parameters/DocName"
+      responses:
+        "200":
+          description: Customer document
+  /api/method/windseal_core.api.v1.masters.upsert_customer:
+    post:
+      summary: Create or update a Customer (blocked if Customer is Tally-owned)
+      parameters:
+        - $ref: "#/components/parameters/IdempotencyKey"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [customer_name]
+              properties:
+                name: { type: string }
+                customer_name: { type: string }
+                customer_group: { type: string }
+                territory: { type: string }
+                customer_type: { type: string }
+                gstin: { type: string }
+                email_id: { type: string }
+                mobile_no: { type: string }
+      responses:
+        "200":
+          description: Upserted customer
   /api/method/windseal_core.api.v1.masters.list_suppliers:
     get:
-      summary: Paginated Supplier list
+      summary: Paginated Supplier list with multi-field search
       parameters:
         - $ref: "#/components/parameters/Page"
         - $ref: "#/components/parameters/PageSize"
@@ -184,9 +242,20 @@ paths:
       responses:
         "200":
           description: Paginated suppliers
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/PaginatedEnvelope" }
+  /api/method/windseal_core.api.v1.masters.get_supplier:
+    get:
+      summary: Get Supplier detail
+      parameters:
+        - $ref: "#/components/parameters/DocName"
+      responses:
+        "200":
+          description: Supplier document
   /api/method/windseal_core.api.v1.masters.list_items:
     get:
-      summary: Paginated Item list
+      summary: Paginated Item list with multi-field search
       parameters:
         - $ref: "#/components/parameters/Page"
         - $ref: "#/components/parameters/PageSize"
@@ -199,6 +268,17 @@ paths:
       responses:
         "200":
           description: Paginated items
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/PaginatedEnvelope" }
+  /api/method/windseal_core.api.v1.masters.get_item:
+    get:
+      summary: Get Item detail
+      parameters:
+        - $ref: "#/components/parameters/DocName"
+      responses:
+        "200":
+          description: Item document
   /api/method/windseal_core.api.v1.transactions.list_sales_invoices:
     get:
       summary: Paginated Sales Invoice list
@@ -213,6 +293,17 @@ paths:
       responses:
         "200":
           description: Paginated sales invoices
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/PaginatedEnvelope" }
+  /api/method/windseal_core.api.v1.transactions.get_sales_invoice:
+    get:
+      summary: Get Sales Invoice detail
+      parameters:
+        - $ref: "#/components/parameters/DocName"
+      responses:
+        "200":
+          description: Sales Invoice document
   /api/method/windseal_core.api.v1.transactions.list_purchase_invoices:
     get:
       summary: Paginated Purchase Invoice list
@@ -227,6 +318,14 @@ paths:
       responses:
         "200":
           description: Paginated purchase invoices
+  /api/method/windseal_core.api.v1.transactions.get_purchase_invoice:
+    get:
+      summary: Get Purchase Invoice detail
+      parameters:
+        - $ref: "#/components/parameters/DocName"
+      responses:
+        "200":
+          description: Purchase Invoice document
   /api/method/windseal_core.api.v1.transactions.list_payment_entries:
     get:
       summary: Paginated Payment Entry list
@@ -238,6 +337,14 @@ paths:
       responses:
         "200":
           description: Paginated payment entries
+  /api/method/windseal_core.api.v1.transactions.get_payment_entry:
+    get:
+      summary: Get Payment Entry detail
+      parameters:
+        - $ref: "#/components/parameters/DocName"
+      responses:
+        "200":
+          description: Payment Entry document
   /api/method/windseal_core.api.v1.transactions.list_journal_entries:
     get:
       summary: Paginated Journal Entry list
@@ -249,6 +356,14 @@ paths:
       responses:
         "200":
           description: Paginated journal entries
+  /api/method/windseal_core.api.v1.transactions.get_journal_entry:
+    get:
+      summary: Get Journal Entry detail
+      parameters:
+        - $ref: "#/components/parameters/DocName"
+      responses:
+        "200":
+          description: Journal Entry document
   /api/method/windseal_core.api.v1.transactions.list_quotations:
     get:
       summary: Paginated Quotation list
@@ -260,6 +375,35 @@ paths:
       responses:
         "200":
           description: Paginated quotations
+  /api/method/windseal_core.api.v1.transactions.get_quotation:
+    get:
+      summary: Get Quotation detail
+      parameters:
+        - $ref: "#/components/parameters/DocName"
+      responses:
+        "200":
+          description: Quotation document
+  /api/method/windseal_core.api.v1.transactions.create_quotation:
+    post:
+      summary: Create a draft Quotation idempotently
+      parameters:
+        - $ref: "#/components/parameters/IdempotencyKey"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [party_name, items]
+              properties:
+                quotation_to: { type: string, default: Customer }
+                party_name: { type: string }
+                transaction_date: { type: string, format: date }
+                valid_till: { type: string, format: date }
+                items: { type: array, items: { $ref: "#/components/schemas/OrderItem" } }
+      responses:
+        "200":
+          description: Created Quotation
   /api/method/windseal_core.api.v1.transactions.list_sales_orders:
     get:
       summary: Paginated Sales Order list
@@ -271,18 +415,60 @@ paths:
       responses:
         "200":
           description: Paginated sales orders
+  /api/method/windseal_core.api.v1.transactions.get_sales_order:
+    get:
+      summary: Get Sales Order detail
+      parameters:
+        - $ref: "#/components/parameters/DocName"
+      responses:
+        "200":
+          description: Sales Order document
+  /api/method/windseal_core.api.v1.transactions.create_sales_order:
+    post:
+      summary: Create a draft Sales Order idempotently
+      parameters:
+        - $ref: "#/components/parameters/IdempotencyKey"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [customer, delivery_date, items]
+              properties:
+                customer: { type: string }
+                delivery_date: { type: string, format: date }
+                transaction_date: { type: string, format: date }
+                items: { type: array, items: { $ref: "#/components/schemas/OrderItem" } }
+      responses:
+        "200":
+          description: Created Sales Order
   /api/method/windseal_core.api.v1.crm.list_leads:
     get:
-      summary: Paginated CRM Lead list
+      summary: Paginated CRM Lead list with search
       parameters:
         - $ref: "#/components/parameters/Page"
         - $ref: "#/components/parameters/PageSize"
         - name: status
           in: query
           schema: { type: string }
+        - name: search
+          in: query
+          schema: { type: string }
       responses:
         "200":
           description: Paginated leads
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/PaginatedEnvelope" }
+  /api/method/windseal_core.api.v1.crm.get_lead:
+    get:
+      summary: Get Lead detail
+      parameters:
+        - $ref: "#/components/parameters/DocName"
+      responses:
+        "200":
+          description: Lead document
   /api/method/windseal_core.api.v1.crm.create_lead:
     post:
       summary: Create a CRM Lead idempotently (triggers n8n webhook)
@@ -304,6 +490,26 @@ paths:
       responses:
         "200":
           description: Created lead
+  /api/method/windseal_core.api.v1.crm.update_lead_status:
+    post:
+      summary: Update CRM Lead pipeline status idempotently
+      parameters:
+        - $ref: "#/components/parameters/IdempotencyKey"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [name, status]
+              properties:
+                name: { type: string }
+                status:
+                  type: string
+                  enum: [Lead, Open, Replied, Opportunity, Quotation, Lost Quotation, Interested, Converted, Do Not Contact]
+      responses:
+        "200":
+          description: Updated Lead status
   /api/method/windseal_core.api.v1.ingest.heartbeat:
     post:
       summary: Tally agent heartbeat (Tally Agent / Admin only)
@@ -431,12 +637,44 @@ components:
       in: header
       name: Authorization
       description: Format `token <api_key>:<api_secret>`
+  schemas:
+    PaginationMeta:
+      type: object
+      properties:
+        page: { type: integer }
+        page_size: { type: integer }
+        total: { type: integer }
+        total_pages: { type: integer }
+        has_next: { type: boolean }
+    PaginatedEnvelope:
+      type: object
+      properties:
+        message:
+          type: object
+          properties:
+            data:
+              type: array
+              items: { type: object }
+            meta: { $ref: "#/components/schemas/PaginationMeta" }
+    OrderItem:
+      type: object
+      required: [item_code, qty, rate]
+      properties:
+        item_code: { type: string }
+        qty: { type: number }
+        rate: { type: number }
+        uom: { type: string }
   parameters:
     IdempotencyKey:
       name: Idempotency-Key
       in: header
       required: true
       schema: { type: string, maxLength: 128 }
+    DocName:
+      name: name
+      in: query
+      required: true
+      schema: { type: string }
     Page:
       name: page
       in: query
