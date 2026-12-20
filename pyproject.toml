@@ -1,0 +1,27 @@
+[build-system]
+requires = ["flit_core >=3.4,<4"]
+build-backend = "flit_core.buildapi"
+
+[project]
+name = "windseal_core"
+authors = [{ name = "Windseal Engineering" }]
+description = "Core ERPNext v16 custom app, versioned API, and isolated Tally bridge for Windseal."
+requires-python = ">=3.11"
+dynamic = ["version"]
+dependencies = []
+
+[project.urls]
+Documentation = "https://github.com/windseal/windseal-backend"
+
+[tool.flit.module]
+name = "windseal_core"
+directory = "apps/windseal_core"
+
+[tool.pytest.ini_options]
+testpaths = ["apps/windseal_core/windseal_core/tests"]
+pythonpath = ["apps/windseal_core"]
+addopts = "-q"
+
+[tool.ruff]
+line-length = 100
+target-version = "py311"

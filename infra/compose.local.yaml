@@ -1,0 +1,56 @@
+# Standalone local development stack (binds only to 127.0.0.1, no public TLS).
+# Run from repo root:
+#   docker compose -f infra/compose.local.yaml --env-file infra/.env up -d
+
+services:
+  db:
+    image: mariadb:10.11
+    mem_limit: 1024m
+    command:
+      - --character-set-server=utf8mb4
+      - --collation-server=utf8mb4_unicode_ci
+      - --skip-character-set-client-handshake
+    environment:
+      MYSQL_ROOT_PASSWORD: ${DB_PASSWORD:-admin}
+    volumes:
+      - local-db-data:/var/lib/mysql
+      - ./mariadb/windseal.cnf:/etc/mysql/conf.d/windseal.cnf:ro
+    healthcheck:
+      test: ["CMD", "healthcheck.sh", "--connect", "--innodb_initialized"]
+      interval: 5s
+      retries: 10
+
+  redis-cache:
+    image: redis:7-alpine
+    mem_limit: 224m
+    command: ["redis-server", "/usr/local/etc/redis/redis.conf"]
+    volumes:
+      - ./redis/redis-cache.conf:/usr/local/etc/redis/redis.conf:ro
+
+  redis-queue:
+    image: redis:7-alpine
+    mem_limit: 96m
+    command: ["redis-server", "/usr/local/etc/redis/redis.conf"]
+    volumes:
+      - ./redis/redis-queue.conf:/usr/local/etc/redis/redis.conf:ro
+      - local-redis-queue:/data
+
+  n8n:
+    image: docker.n8n.io/n8nio/n8n:latest
+    mem_limit: 768m
+    cpus: "0.5"
+    ports:
+      - "127.0.0.1:5678:5678"
+    environment:
+      - DB_TYPE=sqlite
+      - EXECUTIONS_DATA_PRUNE=true
+      - EXECUTIONS_DATA_MAX_AGE=72
+      - EXECUTIONS_DATA_SAVE_ON_SUCCESS=none
+      - N8N_DEFAULT_BINARY_DATA_MODE=filesystem
+    volumes:
+      - local-n8n-data:/home/node/.n8n
+
+volumes:
+  local-db-data:
+  local-redis-queue:
+  local-n8n-data:

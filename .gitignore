@@ -1,0 +1,45 @@
+# Python
+__pycache__/
+*.py[cod]
+*$py.class
+*.egg-info/
+.pytest_cache/
+.ruff_cache/
+.venv/
+venv/
+dist/
+build/
+
+# Node / Frappe
+node_modules/
+sites/
+logs/
+*.log
+
+# Go
+tally-agent/bin/
+tally-agent/*.exe
+*.db
+*.db-shm
+*.db-wal
+
+# Secrets & env
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+secrets/
+
+# Backups & dumps
+*.sql
+*.sql.gz
+*.tar
+*.tar.gz
+*.bak
+
+# OS / editor
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/

@@ -1,0 +1,113 @@
+{
+  "doctype": "DocType",
+  "allow_rename": 0,
+  "custom": 0,
+  "editable_grid": 0,
+  "engine": "InnoDB",
+  "field_order": [
+    "idempotency_key",
+    "endpoint",
+    "method",
+    "request_hash",
+    "status_code",
+    "expires_at",
+    "response_json"
+  ],
+  "fields": [
+    {
+      "fieldname": "idempotency_key",
+      "label": "Idempotency Key",
+      "fieldtype": "Data",
+      "length": 128,
+      "reqd": 1,
+      "unique": 1,
+      "in_list_view": 1
+    },
+    {
+      "fieldname": "endpoint",
+      "label": "Endpoint",
+      "fieldtype": "Data",
+      "reqd": 1,
+      "in_list_view": 1
+    },
+    {
+      "fieldname": "method",
+      "label": "HTTP Method",
+      "fieldtype": "Data",
+      "default": "POST"
+    },
+    {
+      "fieldname": "request_hash",
+      "label": "Request Hash",
+      "fieldtype": "Data",
+      "length": 64,
+      "reqd": 1
+    },
+    {
+      "fieldname": "status_code",
+      "label": "HTTP Status",
+      "fieldtype": "Int",
+      "default": "200",
+      "in_list_view": 1
+    },
+    {
+      "fieldname": "expires_at",
+      "label": "Expires At",
+      "fieldtype": "Datetime",
+      "search_index": 1,
+      "in_list_view": 1
+    },
+    {
+      "fieldname": "response_json",
+      "label": "Cached Response (JSON)",
+      "fieldtype": "Code",
+      "options": "JSON"
+    }
+  ],
+  "istable": 0,
+  "issingle": 0,
+  "module": "Windseal Core",
+  "name": "Windseal Idempotency Record",
+  "permissions": [
+    {
+      "role": "System Manager",
+      "read": 1,
+      "write": 1,
+      "create": 1,
+      "delete": 1,
+      "report": 1,
+      "export": 0
+    },
+    {
+      "role": "Windseal Admin",
+      "read": 1,
+      "write": 1,
+      "create": 1,
+      "delete": 1,
+      "report": 1,
+      "export": 0
+    },
+    {
+      "role": "Windseal Tally Agent",
+      "read": 1,
+      "write": 1,
+      "create": 1,
+      "delete": 0,
+      "report": 0,
+      "export": 0
+    },
+    {
+      "role": "Windseal n8n Automation",
+      "read": 1,
+      "write": 1,
+      "create": 1,
+      "delete": 0,
+      "report": 0,
+      "export": 0
+    }
+  ],
+  "sort_field": "modified",
+  "sort_order": "DESC",
+  "track_changes": 1,
+  "autoname": "field:idempotency_key"
+}

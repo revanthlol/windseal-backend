@@ -1,0 +1,103 @@
+# Production override layered on top of upstream frappe_docker compose.yaml.
+# Usage (from infra/):
+#   docker compose -f frappe_docker/compose.yaml -f compose.override.yaml --env-file .env up -d --scale queue-short=0
+#
+# Targets 1x 4 vCPU / 8 GB RAM / 30 GB SSD VPS (~5.5 GB budgeted, ~2.5 GB page cache).
+
+services:
+  backend:
+    image: ${CUSTOM_IMAGE:-windseal-erpnext}:${CUSTOM_TAG:-v16}
+    mem_limit: 640m
+    restart: unless-stopped
+
+  frontend:
+    image: ${CUSTOM_IMAGE:-windseal-erpnext}:${CUSTOM_TAG:-v16}
+    mem_limit: 128m
+    restart: unless-stopped
+
+  queue-long:
+    image: ${CUSTOM_IMAGE:-windseal-erpnext}:${CUSTOM_TAG:-v16}
+    mem_limit: 512m
+    restart: unless-stopped
+    # Verify exact command against your pinned frappe_docker release.
+    command:
+      - bench
+      - worker
+      - --queue
+      - long,default,short
+
+  scheduler:
+    image: ${CUSTOM_IMAGE:-windseal-erpnext}:${CUSTOM_TAG:-v16}
+    mem_limit: 256m
+    restart: unless-stopped
+
+  websocket:
+    image: ${CUSTOM_IMAGE:-windseal-erpnext}:${CUSTOM_TAG:-v16}
+    mem_limit: 200m
+    restart: unless-stopped
+
+  configurator:
+    image: ${CUSTOM_IMAGE:-windseal-erpnext}:${CUSTOM_TAG:-v16}
+
+  db:
+    mem_limit: 1536m
+    restart: unless-stopped
+    volumes:
+      - ./mariadb/windseal.cnf:/etc/mysql/conf.d/windseal.cnf:ro
+
+  redis-cache:
+    mem_limit: 224m
+    restart: unless-stopped
+    command: ["redis-server", "/usr/local/etc/redis/redis.conf"]
+    volumes:
+      - ./redis/redis-cache.conf:/usr/local/etc/redis/redis.conf:ro
+
+  redis-queue:
+    mem_limit: 96m
+    restart: unless-stopped
+    command: ["redis-server", "/usr/local/etc/redis/redis.conf"]
+    volumes:
+      - ./redis/redis-queue.conf:/usr/local/etc/redis/redis.conf:ro
+
+  n8n:
+    image: docker.n8n.io/n8nio/n8n:latest
+    mem_limit: 1280m
+    cpus: "0.5"
+    restart: unless-stopped
+    environment:
+      - N8N_HOST=${N8N_DOMAIN}
+      - N8N_PROTOCOL=https
+      - WEBHOOK_URL=https://${N8N_DOMAIN}/
+      - DB_TYPE=sqlite
+      - EXECUTIONS_DATA_PRUNE=true
+      - EXECUTIONS_DATA_MAX_AGE=72
+      - EXECUTIONS_DATA_SAVE_ON_SUCCESS=none
+      - N8N_DEFAULT_BINARY_DATA_MODE=filesystem
+      - GENERIC_TIMEZONE=${TZ:-Asia/Kolkata}
+    volumes:
+      - n8n-data:/home/node/.n8n
+
+  caddy:
+    image: caddy:2-alpine
+    mem_limit: 128m
+    restart: unless-stopped
+    ports:
+      - "80:80"
+      - "443:443"
+    environment:
+      - ERP_DOMAIN=${ERP_DOMAIN}
+      - N8N_DOMAIN=${N8N_DOMAIN}
+      - N8N_BASIC_AUTH_USER=${N8N_BASIC_AUTH_USER}
+      - N8N_BASIC_AUTH_HASH=${N8N_BASIC_AUTH_HASH}
+    volumes:
+      - ./caddy/Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy-data:/data
+      - caddy-config:/config
+    depends_on:
+      - frontend
+      - n8n
+
+volumes:
+  n8n-data:
+  caddy-data:
+  caddy-config:

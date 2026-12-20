@@ -1,0 +1,22 @@
+[
+  {
+    "url": "https://github.com/frappe/erpnext",
+    "branch": "version-16"
+  },
+  {
+    "url": "https://github.com/resilient-tech/india-compliance",
+    "branch": "version-16"
+  },
+  {
+    "url": "https://github.com/frappe/crm",
+    "branch": "main"
+  },
+  {
+    "url": "https://github.com/Solufy-ERPNext-Apps/erpnext_s3_integration",
+    "branch": "version-16"
+  },
+  {
+    "url": "https://github.com/frappe/tally_migrator",
+    "branch": "main"
+  }
+]

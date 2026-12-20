@@ -1,0 +1,221 @@
+{
+  "doctype": "DocType",
+  "allow_rename": 0,
+  "custom": 0,
+  "editable_grid": 0,
+  "engine": "InnoDB",
+  "field_order": [
+    "sync_section",
+    "sync_enabled",
+    "sync_phase",
+    "write_back_enabled",
+    "poll_interval_seconds",
+    "reconcile_tolerance",
+    "sync_col_break",
+    "tally_company_name",
+    "tally_agent_status",
+    "last_heartbeat_at",
+    "last_alter_id",
+    "last_reconcile_at",
+    "last_reconcile_status",
+    "ownership_section",
+    "ownership_rules",
+    "webhooks_section",
+    "n8n_base_url",
+    "n8n_alert_webhook_path",
+    "n8n_event_webhook_path",
+    "retention_section",
+    "sync_log_retention_days",
+    "idempotency_retention_hours"
+  ],
+  "fields": [
+    {
+      "fieldname": "sync_section",
+      "label": "Sync Control",
+      "fieldtype": "Section Break"
+    },
+    {
+      "fieldname": "sync_enabled",
+      "label": "Sync Enabled",
+      "fieldtype": "Check",
+      "default": "1"
+    },
+    {
+      "fieldname": "sync_phase",
+      "label": "Cutover Phase",
+      "fieldtype": "Select",
+      "options": "Mirror\nParallel\nCutover\nArchive",
+      "default": "Mirror",
+      "reqd": 1
+    },
+    {
+      "fieldname": "write_back_enabled",
+      "label": "ERPNext to Tally Write-Back Enabled",
+      "fieldtype": "Check",
+      "default": "0"
+    },
+    {
+      "fieldname": "poll_interval_seconds",
+      "label": "Tally Poll Interval (s)",
+      "fieldtype": "Int",
+      "default": "15"
+    },
+    {
+      "fieldname": "reconcile_tolerance",
+      "label": "Reconcile Variance Tolerance",
+      "fieldtype": "Currency",
+      "default": "1.0"
+    },
+    {
+      "fieldname": "sync_col_break",
+      "fieldtype": "Column Break"
+    },
+    {
+      "fieldname": "tally_company_name",
+      "label": "Tally Company Name",
+      "fieldtype": "Data",
+      "description": "Leave blank until provided by business."
+    },
+    {
+      "fieldname": "tally_agent_status",
+      "label": "Tally Agent Status",
+      "fieldtype": "Select",
+      "options": "Unknown\nOnline\nTally Offline\nCompany Not Loaded\nDialog Open\nAgent Offline",
+      "default": "Unknown",
+      "read_only": 1
+    },
+    {
+      "fieldname": "last_heartbeat_at",
+      "label": "Last Agent Heartbeat",
+      "fieldtype": "Datetime",
+      "read_only": 1
+    },
+    {
+      "fieldname": "last_alter_id",
+      "label": "Last Seen AlterID",
+      "fieldtype": "Int",
+      "read_only": 1
+    },
+    {
+      "fieldname": "last_reconcile_at",
+      "label": "Last Reconcile At",
+      "fieldtype": "Datetime",
+      "read_only": 1
+    },
+    {
+      "fieldname": "last_reconcile_status",
+      "label": "Last Reconcile Status",
+      "fieldtype": "Select",
+      "options": "Never\nMatched\nDrift Detected\nFailed",
+      "default": "Never",
+      "read_only": 1
+    },
+    {
+      "fieldname": "ownership_section",
+      "label": "Entity Ownership Rules",
+      "fieldtype": "Section Break"
+    },
+    {
+      "fieldname": "ownership_rules",
+      "label": "Ownership Rules",
+      "fieldtype": "Table",
+      "options": "Windseal Entity Ownership"
+    },
+    {
+      "fieldname": "webhooks_section",
+      "label": "n8n Automation Webhooks",
+      "fieldtype": "Section Break",
+      "collapsible": 1
+    },
+    {
+      "fieldname": "n8n_base_url",
+      "label": "n8n Internal Base URL",
+      "fieldtype": "Data",
+      "default": "http://n8n:5678"
+    },
+    {
+      "fieldname": "n8n_alert_webhook_path",
+      "label": "Alert Webhook Path",
+      "fieldtype": "Data",
+      "default": "/webhook/windseal-alert"
+    },
+    {
+      "fieldname": "n8n_event_webhook_path",
+      "label": "Domain Event Webhook Path",
+      "fieldtype": "Data",
+      "default": "/webhook/windseal-event"
+    },
+    {
+      "fieldname": "retention_section",
+      "label": "Retention",
+      "fieldtype": "Section Break",
+      "collapsible": 1
+    },
+    {
+      "fieldname": "sync_log_retention_days",
+      "label": "Sync Log Retention (Days)",
+      "fieldtype": "Int",
+      "default": "90"
+    },
+    {
+      "fieldname": "idempotency_retention_hours",
+      "label": "Idempotency TTL (Hours)",
+      "fieldtype": "Int",
+      "default": "72"
+    }
+  ],
+  "istable": 0,
+  "issingle": 1,
+  "module": "Windseal Core",
+  "name": "Windseal Sync Settings",
+  "permissions": [
+    {
+      "role": "System Manager",
+      "read": 1,
+      "write": 1,
+      "create": 1,
+      "delete": 1,
+      "report": 1,
+      "export": 1
+    },
+    {
+      "role": "Windseal Admin",
+      "read": 1,
+      "write": 1,
+      "create": 1,
+      "delete": 1,
+      "report": 1,
+      "export": 1
+    },
+    {
+      "role": "Windseal Accounts",
+      "read": 1,
+      "write": 0,
+      "create": 0,
+      "delete": 0,
+      "report": 1,
+      "export": 0
+    },
+    {
+      "role": "Windseal Auditor",
+      "read": 1,
+      "write": 0,
+      "create": 0,
+      "delete": 0,
+      "report": 1,
+      "export": 0
+    },
+    {
+      "role": "Windseal Tally Agent",
+      "read": 1,
+      "write": 1,
+      "create": 0,
+      "delete": 0,
+      "report": 0,
+      "export": 0
+    }
+  ],
+  "sort_field": "modified",
+  "sort_order": "DESC",
+  "track_changes": 1
+}

@@ -1,0 +1,171 @@
+{
+  "doctype": "DocType",
+  "allow_rename": 0,
+  "custom": 0,
+  "editable_grid": 0,
+  "engine": "InnoDB",
+  "field_order": [
+    "batch",
+    "entity_type",
+    "tally_guid",
+    "tally_alter_id",
+    "action",
+    "status",
+    "col_break_1",
+    "erp_doctype",
+    "erp_name",
+    "idempotency_key",
+    "payload_hash",
+    "details_section",
+    "error_message",
+    "raw_payload_json"
+  ],
+  "fields": [
+    {
+      "fieldname": "batch",
+      "label": "Sync Batch",
+      "fieldtype": "Link",
+      "options": "Windseal Sync Batch",
+      "search_index": 1,
+      "in_list_view": 1
+    },
+    {
+      "fieldname": "entity_type",
+      "label": "Entity Type",
+      "fieldtype": "Data",
+      "reqd": 1,
+      "search_index": 1,
+      "in_list_view": 1
+    },
+    {
+      "fieldname": "tally_guid",
+      "label": "Tally GUID",
+      "fieldtype": "Data",
+      "length": 128,
+      "search_index": 1,
+      "in_list_view": 1
+    },
+    {
+      "fieldname": "tally_alter_id",
+      "label": "Tally AlterID",
+      "fieldtype": "Int",
+      "default": "0"
+    },
+    {
+      "fieldname": "action",
+      "label": "Action",
+      "fieldtype": "Select",
+      "options": "Create\nUpdate\nSkip\nSoft Delete\nReconcile\nError",
+      "reqd": 1,
+      "in_list_view": 1
+    },
+    {
+      "fieldname": "status",
+      "label": "Status",
+      "fieldtype": "Select",
+      "options": "Success\nFailed\nSkipped\nBlocked",
+      "reqd": 1,
+      "search_index": 1,
+      "in_list_view": 1
+    },
+    {
+      "fieldname": "col_break_1",
+      "fieldtype": "Column Break"
+    },
+    {
+      "fieldname": "erp_doctype",
+      "label": "ERPNext DocType",
+      "fieldtype": "Data"
+    },
+    {
+      "fieldname": "erp_name",
+      "label": "ERPNext Name",
+      "fieldtype": "Data"
+    },
+    {
+      "fieldname": "idempotency_key",
+      "label": "Idempotency Key",
+      "fieldtype": "Data",
+      "length": 128,
+      "search_index": 1
+    },
+    {
+      "fieldname": "payload_hash",
+      "label": "Payload SHA-256",
+      "fieldtype": "Data",
+      "length": 64
+    },
+    {
+      "fieldname": "details_section",
+      "label": "Payload & Error",
+      "fieldtype": "Section Break",
+      "collapsible": 1
+    },
+    {
+      "fieldname": "error_message",
+      "label": "Error Message",
+      "fieldtype": "Long Text"
+    },
+    {
+      "fieldname": "raw_payload_json",
+      "label": "Raw Payload (JSON)",
+      "fieldtype": "Code",
+      "options": "JSON"
+    }
+  ],
+  "istable": 0,
+  "issingle": 0,
+  "module": "Windseal Core",
+  "name": "Windseal Sync Log",
+  "permissions": [
+    {
+      "role": "System Manager",
+      "read": 1,
+      "write": 1,
+      "create": 1,
+      "delete": 1,
+      "report": 1,
+      "export": 1
+    },
+    {
+      "role": "Windseal Admin",
+      "read": 1,
+      "write": 1,
+      "create": 1,
+      "delete": 1,
+      "report": 1,
+      "export": 1
+    },
+    {
+      "role": "Windseal Accounts",
+      "read": 1,
+      "write": 0,
+      "create": 0,
+      "delete": 0,
+      "report": 1,
+      "export": 1
+    },
+    {
+      "role": "Windseal Auditor",
+      "read": 1,
+      "write": 0,
+      "create": 0,
+      "delete": 0,
+      "report": 1,
+      "export": 0
+    },
+    {
+      "role": "Windseal Tally Agent",
+      "read": 1,
+      "write": 1,
+      "create": 1,
+      "delete": 0,
+      "report": 0,
+      "export": 0
+    }
+  ],
+  "sort_field": "creation",
+  "sort_order": "DESC",
+  "track_changes": 1,
+  "autoname": "hash"
+}

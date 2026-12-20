@@ -1,0 +1,161 @@
+{
+  "doctype": "DocType",
+  "allow_rename": 0,
+  "custom": 0,
+  "editable_grid": 0,
+  "engine": "InnoDB",
+  "field_order": [
+    "reference_id",
+    "entity_type",
+    "erp_doctype",
+    "erp_name",
+    "action",
+    "status",
+    "col_break_1",
+    "attempts",
+    "max_attempts",
+    "next_retry_at",
+    "confirmed_tally_guid",
+    "payload_section",
+    "payload_xml",
+    "last_error"
+  ],
+  "fields": [
+    {
+      "fieldname": "reference_id",
+      "label": "Reference ID",
+      "fieldtype": "Data",
+      "length": 128,
+      "reqd": 1,
+      "unique": 1,
+      "in_list_view": 1
+    },
+    {
+      "fieldname": "entity_type",
+      "label": "Entity Type",
+      "fieldtype": "Data",
+      "reqd": 1,
+      "in_list_view": 1
+    },
+    {
+      "fieldname": "erp_doctype",
+      "label": "ERPNext DocType",
+      "fieldtype": "Data",
+      "reqd": 1
+    },
+    {
+      "fieldname": "erp_name",
+      "label": "ERPNext Name",
+      "fieldtype": "Data",
+      "reqd": 1,
+      "in_list_view": 1
+    },
+    {
+      "fieldname": "action",
+      "label": "Action",
+      "fieldtype": "Select",
+      "options": "Create\nUpdate\nCancel",
+      "default": "Create",
+      "reqd": 1
+    },
+    {
+      "fieldname": "status",
+      "label": "Status",
+      "fieldtype": "Select",
+      "options": "Pending\nDispatched\nConfirmed\nFailed\nCancelled",
+      "default": "Pending",
+      "search_index": 1,
+      "in_list_view": 1
+    },
+    {
+      "fieldname": "col_break_1",
+      "fieldtype": "Column Break"
+    },
+    {
+      "fieldname": "attempts",
+      "label": "Attempts",
+      "fieldtype": "Int",
+      "default": "0"
+    },
+    {
+      "fieldname": "max_attempts",
+      "label": "Max Attempts",
+      "fieldtype": "Int",
+      "default": "5"
+    },
+    {
+      "fieldname": "next_retry_at",
+      "label": "Next Retry At",
+      "fieldtype": "Datetime",
+      "search_index": 1
+    },
+    {
+      "fieldname": "confirmed_tally_guid",
+      "label": "Confirmed Tally GUID",
+      "fieldtype": "Data",
+      "length": 128
+    },
+    {
+      "fieldname": "payload_section",
+      "label": "Payload",
+      "fieldtype": "Section Break"
+    },
+    {
+      "fieldname": "payload_xml",
+      "label": "Tally Import XML",
+      "fieldtype": "Code",
+      "options": "XML"
+    },
+    {
+      "fieldname": "last_error",
+      "label": "Last Error",
+      "fieldtype": "Long Text"
+    }
+  ],
+  "istable": 0,
+  "issingle": 0,
+  "module": "Windseal Core",
+  "name": "Windseal Tally Outbox",
+  "permissions": [
+    {
+      "role": "System Manager",
+      "read": 1,
+      "write": 1,
+      "create": 1,
+      "delete": 1,
+      "report": 1,
+      "export": 1
+    },
+    {
+      "role": "Windseal Admin",
+      "read": 1,
+      "write": 1,
+      "create": 1,
+      "delete": 1,
+      "report": 1,
+      "export": 1
+    },
+    {
+      "role": "Windseal Accounts",
+      "read": 1,
+      "write": 0,
+      "create": 0,
+      "delete": 0,
+      "report": 1,
+      "export": 0
+    },
+    {
+      "role": "Windseal Tally Agent",
+      "read": 1,
+      "write": 1,
+      "create": 0,
+      "delete": 0,
+      "report": 0,
+      "export": 0
+    }
+  ],
+  "sort_field": "creation",
+  "sort_order": "DESC",
+  "track_changes": 1,
+  "autoname": "field:reference_id"
+}

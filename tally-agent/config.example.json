@@ -1,0 +1,12 @@
+{
+  "tally_url": "http://127.0.0.1:9000",
+  "tally_company": "",
+  "erp_base_url": "https://erp.example.com",
+  "erp_api_key": "",
+  "erp_api_secret": "",
+  "poll_interval_seconds": 15,
+  "heartbeat_interval_seconds": 15,
+  "request_timeout_seconds": 20,
+  "buffer_path": "./data/delta-buffer.jsonl",
+  "state_path": "./data/agent-state.json"
+}

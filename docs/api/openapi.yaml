@@ -1,0 +1,455 @@
+openapi: 3.1.0
+info:
+  title: Windseal ERP + CRM Backend API
+  version: 0.1.0
+  description: |
+    Versioned API exposed by the `windseal_core` Frappe v16 app.
+
+    **Authentication:** Frappe token auth header on every authenticated request:
+    `Authorization: token <api_key>:<api_secret>`
+
+    **Idempotency:** All mutating (`POST`) endpoints require an `Idempotency-Key` header
+    (or `idempotency_key` body field). Retrying with the same key returns the cached response
+    with `_idempotent_replay: true`.
+
+    **Plain CRUD:** Standard Frappe REST endpoints remain available at `/api/resource/{DocType}`
+    (always pass `limit_page_length` and `limit_start`).
+servers:
+  - url: https://erp.example.com
+    description: Production / Staging VPS (behind Caddy TLS)
+security:
+  - FrappeTokenAuth: []
+paths:
+  /api/method/windseal_core.api.v1.health.ping:
+    get:
+      summary: Public liveness probe
+      security: []
+      responses:
+        "200":
+          description: Service alive
+  /api/method/windseal_core.api.v1.health.status:
+    get:
+      summary: Authenticated readiness probe (DB + sync summary)
+      responses:
+        "200":
+          description: System status
+  /api/method/windseal_core.api.v1.sync.dashboard:
+    get:
+      summary: Sync dashboard overview (phase, heartbeat, AlterID, ownership, recent batches)
+      responses:
+        "200":
+          description: Dashboard payload
+  /api/method/windseal_core.api.v1.sync.set_entity_ownership:
+    post:
+      summary: Flip entity ownership between Tally and ERPNext (Admin only)
+      parameters:
+        - $ref: "#/components/parameters/IdempotencyKey"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [entity_type, owner_system]
+              properties:
+                entity_type: { type: string }
+                owner_system: { type: string, enum: [Tally, ERPNext] }
+                notes: { type: string }
+      responses:
+        "200":
+          description: Updated ownership rule
+  /api/method/windseal_core.api.v1.sync.list_sync_batches:
+    get:
+      summary: Paginated list of sync/import batches
+      parameters:
+        - $ref: "#/components/parameters/Page"
+        - $ref: "#/components/parameters/PageSize"
+        - name: status
+          in: query
+          schema: { type: string }
+      responses:
+        "200":
+          description: Paginated batches
+  /api/method/windseal_core.api.v1.sync.list_sync_logs:
+    get:
+      summary: Paginated per-record sync logs
+      parameters:
+        - $ref: "#/components/parameters/Page"
+        - $ref: "#/components/parameters/PageSize"
+        - name: batch
+          in: query
+          schema: { type: string }
+        - name: status
+          in: query
+          schema: { type: string }
+        - name: tally_guid
+          in: query
+          schema: { type: string }
+      responses:
+        "200":
+          description: Paginated sync logs
+  /api/method/windseal_core.api.v1.sync.list_mappings:
+    get:
+      summary: List pluggable Tally -> ERPNext mapping rules
+      parameters:
+        - $ref: "#/components/parameters/Page"
+        - $ref: "#/components/parameters/PageSize"
+        - name: mapping_type
+          in: query
+          schema: { type: string }
+      responses:
+        "200":
+          description: Paginated mapping rules
+  /api/method/windseal_core.api.v1.sync.upsert_mapping:
+    post:
+      summary: Create or update a Tally mapping rule (Accounts / Admin)
+      parameters:
+        - $ref: "#/components/parameters/IdempotencyKey"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [mapping_type, tally_name, erp_doctype, erp_name]
+              properties:
+                mapping_type:
+                  type: string
+                  enum: [Ledger, Voucher Type, Tax Template, Stock Group, UOM, Godown, Cost Center, Party Group, UDF Field]
+                tally_name: { type: string }
+                erp_doctype: { type: string }
+                erp_name: { type: string }
+                direction: { type: string, enum: [Both, Tally to ERPNext, ERPNext to Tally] }
+                tally_company: { type: string, default: "*" }
+                transform_config: { type: object }
+                is_active: { type: integer, enum: [0, 1] }
+                notes: { type: string }
+      responses:
+        "200":
+          description: Saved mapping rule
+  /api/method/windseal_core.api.v1.sync.list_reconcile_reports:
+    get:
+      summary: Paginated list of reconciliation reports
+      parameters:
+        - $ref: "#/components/parameters/Page"
+        - $ref: "#/components/parameters/PageSize"
+      responses:
+        "200":
+          description: Paginated reconciliation reports
+  /api/method/windseal_core.api.v1.sync.signoff_reconcile_report:
+    post:
+      summary: Mark a reconciliation report as signed off by accountant
+      parameters:
+        - $ref: "#/components/parameters/IdempotencyKey"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [report_name]
+              properties:
+                report_name: { type: string }
+                notes: { type: string }
+      responses:
+        "200":
+          description: Signed-off report metadata
+  /api/method/windseal_core.api.v1.masters.list_customers:
+    get:
+      summary: Paginated Customer list
+      parameters:
+        - $ref: "#/components/parameters/Page"
+        - $ref: "#/components/parameters/PageSize"
+        - name: search
+          in: query
+          schema: { type: string }
+        - name: sync_state
+          in: query
+          schema: { type: string }
+      responses:
+        "200":
+          description: Paginated customers
+  /api/method/windseal_core.api.v1.masters.list_suppliers:
+    get:
+      summary: Paginated Supplier list
+      parameters:
+        - $ref: "#/components/parameters/Page"
+        - $ref: "#/components/parameters/PageSize"
+        - name: search
+          in: query
+          schema: { type: string }
+        - name: sync_state
+          in: query
+          schema: { type: string }
+      responses:
+        "200":
+          description: Paginated suppliers
+  /api/method/windseal_core.api.v1.masters.list_items:
+    get:
+      summary: Paginated Item list
+      parameters:
+        - $ref: "#/components/parameters/Page"
+        - $ref: "#/components/parameters/PageSize"
+        - name: search
+          in: query
+          schema: { type: string }
+        - name: sync_state
+          in: query
+          schema: { type: string }
+      responses:
+        "200":
+          description: Paginated items
+  /api/method/windseal_core.api.v1.transactions.list_sales_invoices:
+    get:
+      summary: Paginated Sales Invoice list
+      parameters:
+        - $ref: "#/components/parameters/Page"
+        - $ref: "#/components/parameters/PageSize"
+        - $ref: "#/components/parameters/FromDate"
+        - $ref: "#/components/parameters/ToDate"
+        - name: status
+          in: query
+          schema: { type: string }
+      responses:
+        "200":
+          description: Paginated sales invoices
+  /api/method/windseal_core.api.v1.transactions.list_purchase_invoices:
+    get:
+      summary: Paginated Purchase Invoice list
+      parameters:
+        - $ref: "#/components/parameters/Page"
+        - $ref: "#/components/parameters/PageSize"
+        - $ref: "#/components/parameters/FromDate"
+        - $ref: "#/components/parameters/ToDate"
+        - name: status
+          in: query
+          schema: { type: string }
+      responses:
+        "200":
+          description: Paginated purchase invoices
+  /api/method/windseal_core.api.v1.transactions.list_payment_entries:
+    get:
+      summary: Paginated Payment Entry list
+      parameters:
+        - $ref: "#/components/parameters/Page"
+        - $ref: "#/components/parameters/PageSize"
+        - $ref: "#/components/parameters/FromDate"
+        - $ref: "#/components/parameters/ToDate"
+      responses:
+        "200":
+          description: Paginated payment entries
+  /api/method/windseal_core.api.v1.transactions.list_journal_entries:
+    get:
+      summary: Paginated Journal Entry list
+      parameters:
+        - $ref: "#/components/parameters/Page"
+        - $ref: "#/components/parameters/PageSize"
+        - $ref: "#/components/parameters/FromDate"
+        - $ref: "#/components/parameters/ToDate"
+      responses:
+        "200":
+          description: Paginated journal entries
+  /api/method/windseal_core.api.v1.transactions.list_quotations:
+    get:
+      summary: Paginated Quotation list
+      parameters:
+        - $ref: "#/components/parameters/Page"
+        - $ref: "#/components/parameters/PageSize"
+        - $ref: "#/components/parameters/FromDate"
+        - $ref: "#/components/parameters/ToDate"
+      responses:
+        "200":
+          description: Paginated quotations
+  /api/method/windseal_core.api.v1.transactions.list_sales_orders:
+    get:
+      summary: Paginated Sales Order list
+      parameters:
+        - $ref: "#/components/parameters/Page"
+        - $ref: "#/components/parameters/PageSize"
+        - $ref: "#/components/parameters/FromDate"
+        - $ref: "#/components/parameters/ToDate"
+      responses:
+        "200":
+          description: Paginated sales orders
+  /api/method/windseal_core.api.v1.crm.list_leads:
+    get:
+      summary: Paginated CRM Lead list
+      parameters:
+        - $ref: "#/components/parameters/Page"
+        - $ref: "#/components/parameters/PageSize"
+        - name: status
+          in: query
+          schema: { type: string }
+      responses:
+        "200":
+          description: Paginated leads
+  /api/method/windseal_core.api.v1.crm.create_lead:
+    post:
+      summary: Create a CRM Lead idempotently (triggers n8n webhook)
+      parameters:
+        - $ref: "#/components/parameters/IdempotencyKey"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [lead_name]
+              properties:
+                lead_name: { type: string }
+                company_name: { type: string }
+                email_id: { type: string }
+                mobile_no: { type: string }
+                source: { type: string }
+      responses:
+        "200":
+          description: Created lead
+  /api/method/windseal_core.api.v1.ingest.heartbeat:
+    post:
+      summary: Tally agent heartbeat (Tally Agent / Admin only)
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                status: { type: string, enum: [Online, Tally Offline, Company Not Loaded, Dialog Open] }
+                last_alter_id: { type: integer }
+                company: { type: string }
+      responses:
+        "200":
+          description: Sync config & flags
+  /api/method/windseal_core.api.v1.ingest.ingest_xml:
+    post:
+      summary: Ingest raw Tally XML envelope (Tally Agent / Admin only)
+      parameters:
+        - $ref: "#/components/parameters/IdempotencyKey"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [xml_payload]
+              properties:
+                xml_payload: { type: string }
+                source: { type: string, default: Tally Delta }
+                entity_type: { type: string, default: Mixed }
+                tally_company: { type: string }
+                batch_id: { type: string }
+      responses:
+        "200":
+          description: Batch summary counts
+  /api/method/windseal_core.api.v1.ingest.ingest_batch:
+    post:
+      summary: Ingest normalized JSON records (ledgers, stock_items, vouchers)
+      parameters:
+        - $ref: "#/components/parameters/IdempotencyKey"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [records]
+              properties:
+                records: { type: object }
+                source: { type: string }
+                entity_type: { type: string }
+                tally_company: { type: string }
+      responses:
+        "200":
+          description: Batch summary counts
+  /api/method/windseal_core.api.v1.ingest.reconcile_deletes:
+    post:
+      summary: Soft-delete ERPNext records whose Tally GUID disappeared
+      parameters:
+        - $ref: "#/components/parameters/IdempotencyKey"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [doctype, active_tally_guids]
+              properties:
+                doctype: { type: string }
+                active_tally_guids:
+                  type: array
+                  items: { type: string }
+      responses:
+        "200":
+          description: Soft-delete count & GUID list
+  /api/method/windseal_core.api.v1.ingest.submit_reconcile_snapshot:
+    post:
+      summary: Submit Tally vs ERPNext balance snapshot for reconciliation
+      parameters:
+        - $ref: "#/components/parameters/IdempotencyKey"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [report_date, tally_rows, erp_rows]
+              properties:
+                report_date: { type: string, format: date }
+                tally_rows: { type: array, items: { type: object } }
+                erp_rows: { type: array, items: { type: object } }
+      responses:
+        "200":
+          description: Created reconciliation report summary
+  /api/method/windseal_core.api.v1.ingest.pending_outbox:
+    get:
+      summary: Poll pending ERPNext -> Tally outbox commands
+      responses:
+        "200":
+          description: Outbox items
+  /api/method/windseal_core.api.v1.ingest.ack_outbox:
+    post:
+      summary: Acknowledge outbox dispatch or GUID confirmation
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [reference_id, status]
+              properties:
+                reference_id: { type: string }
+                status: { type: string, enum: [Dispatched, Confirmed, Failed] }
+                confirmed_tally_guid: { type: string }
+                error_message: { type: string }
+      responses:
+        "200":
+          description: Updated outbox status
+components:
+  securitySchemes:
+    FrappeTokenAuth:
+      type: apiKey
+      in: header
+      name: Authorization
+      description: Format `token <api_key>:<api_secret>`
+  parameters:
+    IdempotencyKey:
+      name: Idempotency-Key
+      in: header
+      required: true
+      schema: { type: string, maxLength: 128 }
+    Page:
+      name: page
+      in: query
+      schema: { type: integer, minimum: 1, default: 1 }
+    PageSize:
+      name: page_size
+      in: query
+      schema: { type: integer, minimum: 1, maximum: 100, default: 25 }
+    FromDate:
+      name: from_date
+      in: query
+      schema: { type: string, format: date }
+    ToDate:
+      name: to_date
+      in: query
+      schema: { type: string, format: date }

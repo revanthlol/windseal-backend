@@ -1,0 +1,154 @@
+{
+  "doctype": "DocType",
+  "allow_rename": 0,
+  "custom": 0,
+  "editable_grid": 0,
+  "engine": "InnoDB",
+  "field_order": [
+    "mapping_type",
+    "direction",
+    "is_active",
+    "col_break_1",
+    "tally_company",
+    "tally_name",
+    "erp_section",
+    "erp_doctype",
+    "erp_name",
+    "transform_config_json",
+    "notes"
+  ],
+  "fields": [
+    {
+      "fieldname": "mapping_type",
+      "label": "Mapping Type",
+      "fieldtype": "Select",
+      "options": "Ledger\nVoucher Type\nTax Template\nStock Group\nUOM\nGodown\nCost Center\nParty Group\nUDF Field",
+      "reqd": 1,
+      "search_index": 1,
+      "in_list_view": 1
+    },
+    {
+      "fieldname": "direction",
+      "label": "Direction",
+      "fieldtype": "Select",
+      "options": "Both\nTally to ERPNext\nERPNext to Tally",
+      "default": "Tally to ERPNext",
+      "reqd": 1,
+      "in_list_view": 1
+    },
+    {
+      "fieldname": "is_active",
+      "label": "Active",
+      "fieldtype": "Check",
+      "default": "1",
+      "in_list_view": 1
+    },
+    {
+      "fieldname": "col_break_1",
+      "fieldtype": "Column Break"
+    },
+    {
+      "fieldname": "tally_company",
+      "label": "Tally Company",
+      "fieldtype": "Data",
+      "default": "*",
+      "description": "Use * for all companies."
+    },
+    {
+      "fieldname": "tally_name",
+      "label": "Tally Name / Tag",
+      "fieldtype": "Data",
+      "reqd": 1,
+      "search_index": 1,
+      "in_list_view": 1
+    },
+    {
+      "fieldname": "erp_section",
+      "label": "ERPNext Target",
+      "fieldtype": "Section Break"
+    },
+    {
+      "fieldname": "erp_doctype",
+      "label": "ERPNext DocType",
+      "fieldtype": "Data",
+      "reqd": 1,
+      "in_list_view": 1
+    },
+    {
+      "fieldname": "erp_name",
+      "label": "ERPNext Name / Field",
+      "fieldtype": "Data",
+      "reqd": 1,
+      "in_list_view": 1
+    },
+    {
+      "fieldname": "transform_config_json",
+      "label": "Transform Config (JSON)",
+      "fieldtype": "Code",
+      "options": "JSON",
+      "description": "Optional mapping overrides (e.g. sign flip, tax split, UDF target field)."
+    },
+    {
+      "fieldname": "notes",
+      "label": "Notes",
+      "fieldtype": "Small Text"
+    }
+  ],
+  "istable": 0,
+  "issingle": 0,
+  "module": "Windseal Core",
+  "name": "Windseal Tally Mapping",
+  "permissions": [
+    {
+      "role": "System Manager",
+      "read": 1,
+      "write": 1,
+      "create": 1,
+      "delete": 1,
+      "report": 1,
+      "export": 1
+    },
+    {
+      "role": "Windseal Admin",
+      "read": 1,
+      "write": 1,
+      "create": 1,
+      "delete": 1,
+      "report": 1,
+      "export": 1
+    },
+    {
+      "role": "Windseal Accounts",
+      "read": 1,
+      "write": 1,
+      "create": 1,
+      "delete": 0,
+      "report": 1,
+      "export": 1
+    },
+    {
+      "role": "Windseal Auditor",
+      "read": 1,
+      "write": 0,
+      "create": 0,
+      "delete": 0,
+      "report": 1,
+      "export": 0
+    },
+    {
+      "role": "Windseal Tally Agent",
+      "read": 1,
+      "write": 0,
+      "create": 0,
+      "delete": 0,
+      "report": 0,
+      "export": 0
+    }
+  ],
+  "sort_field": "modified",
+  "sort_order": "DESC",
+  "track_changes": 1,
+  "autoname": "hash",
+  "title_field": "tally_name",
+  "search_fields": "mapping_type,tally_name,erp_name"
+}

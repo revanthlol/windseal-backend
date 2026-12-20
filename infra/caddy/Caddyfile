@@ -1,0 +1,27 @@
+# Automatic TLS reverse proxy for Windseal VPS.
+# Only ports 80 and 443 are published publicly.
+
+{$ERP_DOMAIN} {
+    encode gzip zstd
+    reverse_proxy frontend:8080 {
+        header_up X-Frappe-Site-Name {$ERP_SITE_NAME:{$ERP_DOMAIN}}
+    }
+    header {
+        Strict-Transport-Security "max-age=31536000; includeSubDomains"
+        X-Content-Type-Options "nosniff"
+        X-Frame-Options "SAMEORIGIN"
+    }
+}
+
+{$N8N_DOMAIN} {
+    encode gzip zstd
+    # Protect n8n UI behind basic auth (generate hash with `caddy hash-password`).
+    # Exclude /webhook/* so internal/external signed webhooks still work if routed publicly.
+    @not_webhook {
+        not path /webhook/* /webhook-test/*
+    }
+    basic_auth @not_webhook {
+        {$N8N_BASIC_AUTH_USER} {$N8N_BASIC_AUTH_HASH}
+    }
+    reverse_proxy n8n:5678
+}

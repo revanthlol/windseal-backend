@@ -1,0 +1,5 @@
+[pre_model_sync]
+# Patches to execute before DocType migrations.
+
+[post_model_sync]
+# Patches to execute after DocType migrations.

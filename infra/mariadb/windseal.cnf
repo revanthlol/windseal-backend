@@ -1,0 +1,9 @@
+# Merged into frappe_docker's MariaDB conf.d (preserves upstream utf8mb4 settings).
+[mysqld]
+innodb_buffer_pool_size = 1G
+innodb_log_file_size = 256M
+max_connections = 50
+skip-log-bin
+slow_query_log = 1
+long_query_time = 2
+slow_query_log_file = /var/lib/mysql/slow.log

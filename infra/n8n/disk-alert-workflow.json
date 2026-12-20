@@ -1,0 +1,51 @@
+{
+  "name": "Windseal Disk Alert",
+  "nodes": [
+    {
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "windseal-disk-alert",
+        "responseMode": "onReceived",
+        "options": {}
+      },
+      "name": "Disk Alert Webhook",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2,
+      "position": [240, 300]
+    },
+    {
+      "parameters": {
+        "keepOnlySet": true,
+        "values": {
+          "string": [
+            {
+              "name": "alert_text",
+              "value": "=⚠️ VPS Disk Alert on {{ $json.body.host }}: {{ $json.body.disk_percent }}% used (threshold {{ $json.body.threshold }}%)"
+            }
+          ]
+        }
+      },
+      "name": "Format Message",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 2,
+      "position": [480, 300]
+    }
+  ],
+  "connections": {
+    "Disk Alert Webhook": {
+      "main": [
+        [
+          {
+            "node": "Format Message",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1"
+  }
+}
