@@ -107,3 +107,16 @@ func (c *Client) IngestXML(ctx context.Context, d buffer.Delta) error {
 		nil,
 	)
 }
+
+func (c *Client) ReconcileDeletes(ctx context.Context, doctype string, activeGUIDs []string, idempotencyKey string) error {
+	return c.postJSON(
+		ctx,
+		"/api/method/windseal_core.api.v1.ingest.reconcile_deletes",
+		map[string]any{
+			"doctype":            doctype,
+			"active_tally_guids": activeGUIDs,
+		},
+		idempotencyKey,
+		nil,
+	)
+}

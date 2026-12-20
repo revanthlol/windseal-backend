@@ -1,0 +1,41 @@
+{
+  "name": "Windseal Sync Failure Alert",
+  "nodes": [
+    {
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "windseal-alert",
+        "responseMode": "onReceived",
+        "options": {}
+      },
+      "name": "Sync Alert Webhook",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2,
+      "position": [240, 300]
+    },
+    {
+      "parameters": {
+        "keepOnlySet": true,
+        "values": {
+          "string": [
+            {
+              "name": "alert_text",
+              "value": "=🚨 Windseal Sync Alert: {{ $json.body.event || 'alert' }} — {{ $json.body.message || $json.body.status || 'check sync dashboard' }}"
+            }
+          ]
+        }
+      },
+      "name": "Format Alert",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 2,
+      "position": [480, 300]
+    }
+  ],
+  "connections": {
+    "Sync Alert Webhook": {
+      "main": [[{ "node": "Format Alert", "type": "main", "index": 0 }]]
+    }
+  },
+  "active": false,
+  "settings": { "executionOrder": "v1" }
+}

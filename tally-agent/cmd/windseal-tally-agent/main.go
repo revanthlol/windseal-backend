@@ -65,10 +65,18 @@ func main() {
 	ticker := time.NewTicker(time.Duration(cfg.PollIntervalSeconds) * time.Second)
 	defer ticker.Stop()
 
+	// Deletes do not increment Tally's AlterID, so diff active GUIDs every 10 minutes.
+	reconcileTicker := time.NewTicker(10 * time.Minute)
+	defer reconcileTicker.Stop()
+
+	lastCompany := cfg.TallyCompany
 	runCycle := func() {
 		flushBuffer(ctx, store, erpClient)
 
 		status, company, remoteAlterID := tallyClient.CheckStatus(ctx)
+		if company != "" {
+			lastCompany = company
+		}
 		if hb, err := erpClient.Heartbeat(ctx, status, state.LastAlterID, company); err != nil {
 			log.Printf("heartbeat failed: %v", err)
 		} else if !hb.SyncEnabled {
@@ -116,6 +124,34 @@ func main() {
 			return
 		case <-ticker.C:
 			runCycle()
+		case <-reconcileTicker.C:
+			runGUIDReconcile(ctx, tallyClient, erpClient, lastCompany)
+		}
+	}
+}
+
+func runGUIDReconcile(ctx context.Context, tallyClient *tally.Client, erpClient *erp.Client, company string) {
+	if company == "" {
+		return
+	}
+	targets := []struct {
+		tallyType string
+		doctype   string
+	}{
+		{"StockItem", "Item"},
+		{"Voucher", "Sales Invoice"},
+		{"Voucher", "Purchase Invoice"},
+	}
+	ts := time.Now().UTC().Format("200601021504")
+	for _, t := range targets {
+		guids, err := tallyClient.ExportActiveGUIDs(ctx, company, t.tallyType)
+		if err != nil {
+			log.Printf("GUID export failed (%s): %v", t.tallyType, err)
+			continue
+		}
+		idemKey := fmt.Sprintf("guid-rec-%s-%s-%s", company, t.doctype, ts)
+		if err := erpClient.ReconcileDeletes(ctx, t.doctype, guids, idemKey); err != nil {
+			log.Printf("reconcile_deletes failed (%s): %v", t.doctype, err)
 		}
 	}
 }

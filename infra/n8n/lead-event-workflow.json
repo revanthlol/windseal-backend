@@ -1,0 +1,41 @@
+{
+  "name": "Windseal Domain Event & Lead Alert",
+  "nodes": [
+    {
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "windseal-event",
+        "responseMode": "onReceived",
+        "options": {}
+      },
+      "name": "Domain Event Webhook",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2,
+      "position": [240, 300]
+    },
+    {
+      "parameters": {
+        "keepOnlySet": true,
+        "values": {
+          "string": [
+            {
+              "name": "summary",
+              "value": "=📣 Event {{ $json.body.event }} on {{ $json.body.doctype }} ({{ $json.body.name }})"
+            }
+          ]
+        }
+      },
+      "name": "Format Event",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 2,
+      "position": [480, 300]
+    }
+  ],
+  "connections": {
+    "Domain Event Webhook": {
+      "main": [[{ "node": "Format Event", "type": "main", "index": 0 }]]
+    }
+  },
+  "active": false,
+  "settings": { "executionOrder": "v1" }
+}

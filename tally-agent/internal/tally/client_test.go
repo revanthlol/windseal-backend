@@ -15,6 +15,14 @@ func TestExtractMaxAlterID(t *testing.T) {
 	}
 }
 
+func TestExtractGUIDsDeduplicates(t *testing.T) {
+	xml := `<ENVELOPE><DATA><GUID>g-1</GUID><GUID> g-2 </GUID><GUID>g-1</GUID><GUID></GUID></DATA></ENVELOPE>`
+	got := ExtractGUIDs(xml)
+	if len(got) != 2 || got[0] != "g-1" || got[1] != "g-2" {
+		t.Fatalf("unexpected GUIDs: %v", got)
+	}
+}
+
 func TestCheckStatusOnlineAndOffline(t *testing.T) {
 	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		w.WriteHeader(http.StatusOK)

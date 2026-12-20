@@ -24,6 +24,7 @@ const (
 var (
 	alterIDRe = regexp.MustCompile(`<ALT(?:ER)?VCHID>\s*(\d+)\s*</ALT(?:ER)?VCHID>|<ALT(?:ER)?ID>\s*(\d+)\s*</ALT(?:ER)?ID>`)
 	companyRe = regexp.MustCompile(`<NAME[^>]*>\s*([^<]+?)\s*</NAME>`)
+	guidRe    = regexp.MustCompile(`<GUID>\s*([^<]+?)\s*</GUID>`)
 )
 
 // Client sends strictly sequential XML-over-HTTP requests to Tally (:9000).
@@ -108,6 +109,32 @@ func (c *Client) ExportDeltaVouchers(ctx context.Context, company string, afterA
 	return resp, maxID, nil
 }
 
+// ExportActiveGUIDs fetches all active GUIDs for a Tally collection type (e.g. Voucher, Ledger, StockItem).
+func (c *Client) ExportActiveGUIDs(ctx context.Context, company, tallyType string) ([]string, error) {
+	xmlReq := buildGUIDListRequest(company, tallyType)
+	resp, err := c.postXML(ctx, xmlReq)
+	if err != nil {
+		return nil, err
+	}
+	return ExtractGUIDs(resp), nil
+}
+
+func ExtractGUIDs(xmlText string) []string {
+	seen := make(map[string]struct{})
+	var out []string
+	for _, m := range guidRe.FindAllStringSubmatch(xmlText, -1) {
+		g := strings.TrimSpace(m[1])
+		if g == "" {
+			continue
+		}
+		if _, exists := seen[g]; !exists {
+			seen[g] = struct{}{}
+			out = append(out, g)
+		}
+	}
+	return out
+}
+
 func ExtractMaxAlterID(xmlText string) int {
 	maxID := 0
 	for _, m := range alterIDRe.FindAllStringSubmatch(xmlText, -1) {
@@ -141,6 +168,24 @@ func buildCompanyAlterIDRequest(company string) string {
     </TDLMESSAGE></TDL>
   </DESC></BODY>
 </ENVELOPE>`, companyTag)
+}
+
+func buildGUIDListRequest(company, tallyType string) string {
+	return fmt.Sprintf(`<ENVELOPE>
+  <HEADER><VERSION>1</VERSION><TALLYREQUEST>Export</TALLYREQUEST><TYPE>Collection</TYPE><ID>WindsealGUIDList</ID></HEADER>
+  <BODY><DESC>
+    <STATICVARIABLES>
+      <SVEXPORTFORMAT>$$SysName:XML</SVEXPORTFORMAT>
+      <SVCURRENTCOMPANY>%s</SVCURRENTCOMPANY>
+    </STATICVARIABLES>
+    <TDL><TDLMESSAGE>
+      <COLLECTION NAME="WindsealGUIDList" ISMODIFY="No">
+        <TYPE>%s</TYPE>
+        <NATIVEMETHOD>GUID</NATIVEMETHOD>
+      </COLLECTION>
+    </TDLMESSAGE></TDL>
+  </DESC></BODY>
+</ENVELOPE>`, company, tallyType)
 }
 
 func buildDeltaVouchersRequest(company string, afterAlterID int) string {
