@@ -116,7 +116,9 @@ class _FakeDB:
     def count(self, doctype: str, filters: dict[str, Any] | None = None) -> int:
         return sum(1 for d in self.tables.get(doctype, {}).values() if self._match(d, filters))
 
-    def sql(self, query: str) -> list[tuple[int]]:
+    def sql(self, query: str, params: Any = None, as_dict: bool = False) -> list[Any]:
+        if as_dict:
+            return []
         return [(1,)]
 
     def set_value(self, doctype: str, name: str, values: dict[str, Any], update_modified: bool = True) -> None:
@@ -198,6 +200,9 @@ def fake_frappe(monkeypatch: pytest.MonkeyPatch):
     )
     mod.generate_hash = lambda length=10: "TESTHASH01"[:length]
     mod.defaults = _AttrDict(get_global_default=lambda k: "Windseal Test Pvt Ltd")
+    enqueued: list[dict[str, Any]] = []
+    mod._enqueued = enqueued
+    mod.enqueue = lambda method, **kw: enqueued.append({"method": method, **kw})
 
     utils_mod = types.ModuleType("frappe.utils")
     utils_mod.now_datetime = lambda: "2026-12-20 10:00:00"
@@ -292,3 +297,51 @@ def test_transactions_create_sales_order_and_detail(fake_frappe):
     detail = tx.get_sales_order(created["name"])
     assert detail["customer"] == "Acme Seals"
     assert len(detail["items"]) == 1
+
+
+def test_backfill_queue_master_writes_and_retry_log(fake_frappe):
+    masters = importlib.reload(importlib.import_module("windseal_core.api.v1.masters"))
+    tx = importlib.reload(importlib.import_module("windseal_core.api.v1.transactions"))
+    ingest = importlib.reload(importlib.import_module("windseal_core.api.v1.ingest"))
+    sync = importlib.reload(importlib.import_module("windseal_core.api.v1.sync"))
+
+    sup = masters.upsert_supplier(supplier_name="Apex Rubber", idempotency_key="sup-1")
+    assert sup["action"] == "created"
+    itm = masters.upsert_item(item_code="GSK-10", standard_rate=42.5, idempotency_key="itm-1")
+    assert itm["action"] == "created"
+
+    with pytest.raises(fake_frappe.ValidationError):
+        tx.create_payment_entry(
+            payment_type="Receive",
+            party_type="Customer",
+            party="Acme",
+            paid_amount=0,
+            idempotency_key="pay-bad",
+        )
+
+    queued = ingest.enqueue_backfill(xml_payload=SAMPLE_XML, batch_prefix="BF1", idempotency_key="bf-1")
+    assert queued["queued"] is True
+    assert any(j["method"].endswith("process_xml_backfill_chunk") for j in fake_frappe._enqueued)
+
+    # ERP rows auto-computed from MariaDB when omitted.
+    rec = ingest.submit_reconcile_snapshot(
+        report_date="2026-12-20",
+        tally_rows=[{"category": "Trial Balance", "reference_key": "Sales", "amount": 500.0}],
+        idempotency_key="rec-auto-1",
+    )
+    assert rec["overall_status"] == "Drift Detected"
+
+    # Retry a failed sync log after saving raw payload.
+    failed = _FakeDoc(
+        {
+            "doctype": "Windseal Sync Log",
+            "batch": "DEMO-BATCH-001",
+            "entity_type": "Customer",
+            "status": "Failed",
+            "raw_payload_json": '{"doctype":"Customer","customer_name":"Retried Co","tally_guid":"g-ret-1","tally_alter_id":9}',
+        },
+        fake_frappe.db,
+    ).insert()
+    retried = sync.retry_sync_log(log_name=failed["name"], idempotency_key="retry-k1")
+    assert retried["action"] == "created"
+

@@ -224,12 +224,188 @@ def ingest_mapped_records(
             settings.last_alter_id = max_aid
             settings.save(ignore_permissions=True)
 
+    if counts["failed"] > 0:
+        from windseal_core.utils.hooks import emit_n8n_alert
+
+        emit_n8n_alert(
+            event="tally.sync_batch_errors",
+            message=f"Sync batch {batch.name} finished with {counts['failed']} failed record(s).",
+            details={"batch_id": batch.name, "status": batch.status, "failed": counts["failed"]},
+        )
+
     return {
         "batch_id": batch.name,
         "status": batch.status,
         "total_records": batch.total_records,
         **counts,
     }
+
+
+def compute_erp_reconcile_rows(company: str = "") -> list[dict[str, Any]]:
+    """Query MariaDB directly for Trial Balance, Receivables, Payables, and Stock snapshots."""
+    import frappe
+
+    target_company = company or frappe.defaults.get_global_default("company")
+    rows: list[dict[str, Any]] = []
+
+    tb = frappe.db.sql(
+        """
+        SELECT account AS reference_key, SUM(debit - credit) AS amount
+        FROM `tabGL Entry`
+        WHERE is_cancelled = 0 AND (%s = '' OR company = %s)
+        GROUP BY account
+        """,
+        (target_company, target_company),
+        as_dict=True,
+    )
+    for r in tb or []:
+        rows.append(
+            {
+                "category": "Trial Balance",
+                "reference_key": r["reference_key"],
+                "reference_label": r["reference_key"],
+                "amount": float(r["amount"] or 0.0),
+            }
+        )
+
+    recv = frappe.db.sql(
+        """
+        SELECT customer AS reference_key, SUM(outstanding_amount) AS amount
+        FROM `tabSales Invoice`
+        WHERE docstatus = 1 AND tally_soft_deleted = 0 AND (%s = '' OR company = %s)
+        GROUP BY customer
+        """,
+        (target_company, target_company),
+        as_dict=True,
+    )
+    for r in recv or []:
+        rows.append(
+            {
+                "category": "Receivables",
+                "reference_key": r["reference_key"],
+                "reference_label": r["reference_key"],
+                "amount": float(r["amount"] or 0.0),
+            }
+        )
+
+    pay = frappe.db.sql(
+        """
+        SELECT supplier AS reference_key, SUM(outstanding_amount) AS amount
+        FROM `tabPurchase Invoice`
+        WHERE docstatus = 1 AND tally_soft_deleted = 0 AND (%s = '' OR company = %s)
+        GROUP BY supplier
+        """,
+        (target_company, target_company),
+        as_dict=True,
+    )
+    for r in pay or []:
+        rows.append(
+            {
+                "category": "Payables",
+                "reference_key": r["reference_key"],
+                "reference_label": r["reference_key"],
+                "amount": float(r["amount"] or 0.0),
+            }
+        )
+
+    stock = frappe.db.sql(
+        """
+        SELECT item_code AS reference_key, SUM(actual_qty) AS amount
+        FROM `tabBin`
+        GROUP BY item_code
+        """,
+        as_dict=True,
+    )
+    for r in stock or []:
+        rows.append(
+            {
+                "category": "Stock",
+                "reference_key": r["reference_key"],
+                "reference_label": r["reference_key"],
+                "amount": float(r["amount"] or 0.0),
+            }
+        )
+    return rows
+
+
+def retry_failed_sync_log(log_name: str) -> dict[str, Any]:
+    """Re-attempt upserting a failed `Windseal Sync Log` from its saved `raw_payload_json`."""
+    import frappe
+
+    log_doc = frappe.get_doc("Windseal Sync Log", log_name)
+    if log_doc.status != "Failed":
+        frappe.throw(f"Sync log {log_name} is '{log_doc.status}', not Failed.")
+    if not log_doc.raw_payload_json:
+        frappe.throw(f"Sync log {log_name} has no raw_payload_json to replay.")
+
+    payload = json.loads(log_doc.raw_payload_json)
+    action, erp_name = _upsert_by_guid(
+        log_doc.entity_type,
+        payload,
+        batch_name=log_doc.batch,
+        idempotency_key=f"retry-{log_doc.name}",
+    )
+    log_doc.status = "Success" if action in ("created", "updated") else "Skipped"
+    log_doc.erp_doctype = log_doc.entity_type
+    log_doc.erp_name = erp_name
+    log_doc.save(ignore_permissions=True)
+    return {"log_name": log_doc.name, "action": action, "erp_name": erp_name}
+
+
+def process_xml_backfill_chunk(
+    xml_payload: str,
+    *,
+    tally_company: str = "",
+    batch_id: str | None = None,
+    chunk_size: int = 200,
+) -> dict[str, Any]:
+    """Parse a large Tally XML export and ingest in bounded chunks so RQ never locks long."""
+    from windseal_core.adapters.tally.xml_parser import parse_tally_xml
+
+    env = parse_tally_xml(xml_payload)
+    company = tally_company or env.company
+    summary = {"created": 0, "updated": 0, "skipped": 0, "failed": 0, "batches": []}
+
+    def _chunk(seq: list[Any]) -> list[list[Any]]:
+        return [seq[i : i + chunk_size] for i in range(0, len(seq), chunk_size)]
+
+    for idx, part in enumerate(_chunk(list(env.ledgers)), start=1):
+        res = ingest_mapped_records(
+            source="Tally Backfill",
+            entity_type="Ledger",
+            tally_company=company,
+            ledgers=part,
+            batch_id=f"{batch_id}-LED-{idx}" if batch_id else None,
+        )
+        summary["batches"].append(res["batch_id"])
+        for k in ("created", "updated", "skipped", "failed"):
+            summary[k] += res[k]
+
+    for idx, part in enumerate(_chunk(list(env.stock_items)), start=1):
+        res = ingest_mapped_records(
+            source="Tally Backfill",
+            entity_type="Item",
+            tally_company=company,
+            stock_items=part,
+            batch_id=f"{batch_id}-ITM-{idx}" if batch_id else None,
+        )
+        summary["batches"].append(res["batch_id"])
+        for k in ("created", "updated", "skipped", "failed"):
+            summary[k] += res[k]
+
+    for idx, part in enumerate(_chunk(list(env.vouchers)), start=1):
+        res = ingest_mapped_records(
+            source="Tally Backfill",
+            entity_type="Voucher",
+            tally_company=company,
+            vouchers=part,
+            batch_id=f"{batch_id}-VCH-{idx}" if batch_id else None,
+        )
+        summary["batches"].append(res["batch_id"])
+        for k in ("created", "updated", "skipped", "failed"):
+            summary[k] += res[k]
+
+    return summary
 
 
 def apply_guid_deletions(doctype: str, active_tally_guids: list[str]) -> dict[str, Any]:

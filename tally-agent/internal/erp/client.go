@@ -108,6 +108,21 @@ func (c *Client) IngestXML(ctx context.Context, d buffer.Delta) error {
 	)
 }
 
+func (c *Client) EnqueueBackfill(ctx context.Context, xmlPayload, company, batchPrefix string, chunkSize int, idempotencyKey string) error {
+	return c.postJSON(
+		ctx,
+		"/api/method/windseal_core.api.v1.ingest.enqueue_backfill",
+		map[string]any{
+			"xml_payload":   xmlPayload,
+			"tally_company": company,
+			"batch_prefix":  batchPrefix,
+			"chunk_size":    chunkSize,
+		},
+		idempotencyKey,
+		nil,
+	)
+}
+
 func (c *Client) ReconcileDeletes(ctx context.Context, doctype string, activeGUIDs []string, idempotencyKey string) error {
 	return c.postJSON(
 		ctx,

@@ -325,6 +325,23 @@ def get_reconcile_report(report_name: str) -> dict[str, Any]:
 
 
 @frappe.whitelist(methods=["POST"])
+def retry_sync_log(
+    log_name: str,
+    idempotency_key: str | None = None,
+) -> dict[str, Any]:
+    """Replay a failed sync log after fixing its mapping rule (Accounts / Admin)."""
+    require_roles(ACCOUNTS_ROLES)
+    from windseal_core.adapters.tally.service import retry_failed_sync_log
+
+    return execute_idempotent(
+        endpoint="windseal_core.api.v1.sync.retry_sync_log",
+        payload={"log_name": log_name},
+        handler=lambda: retry_failed_sync_log(log_name),
+        idempotency_key=idempotency_key,
+    )
+
+
+@frappe.whitelist(methods=["POST"])
 def signoff_reconcile_report(
     report_name: str,
     notes: str = "",

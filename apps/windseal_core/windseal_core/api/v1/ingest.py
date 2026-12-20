@@ -15,6 +15,7 @@ from windseal_core.adapters.tally.models import (
 )
 from windseal_core.adapters.tally.service import (
     apply_guid_deletions,
+    compute_erp_reconcile_rows,
     create_reconcile_report,
     ingest_mapped_records,
 )
@@ -163,20 +164,59 @@ def reconcile_deletes(
 
 
 @frappe.whitelist(methods=["POST"])
+def enqueue_backfill(
+    xml_payload: str,
+    tally_company: str = "",
+    batch_prefix: str = "",
+    chunk_size: int = 200,
+    idempotency_key: str | None = None,
+) -> dict[str, Any]:
+    """Queue a chunked Tally XML backfill on the `long` RQ worker so HTTP requests return fast."""
+    require_roles(TALLY_INGEST_ROLES)
+    if not xml_payload or not xml_payload.strip():
+        frappe.throw("xml_payload is required.")
+    size = min(max(10, int(chunk_size or 200)), 500)
+    batch_id = batch_prefix or f"WS-BF-{frappe.generate_hash(length=8).upper()}"
+
+    def _run() -> dict[str, Any]:
+        frappe.enqueue(
+            "windseal_core.adapters.tally.service.process_xml_backfill_chunk",
+            queue="long",
+            timeout=3600,
+            xml_payload=xml_payload,
+            tally_company=tally_company,
+            batch_id=batch_id,
+            chunk_size=size,
+        )
+        return {"queued": True, "batch_prefix": batch_id, "chunk_size": size}
+
+    return execute_idempotent(
+        endpoint="windseal_core.api.v1.ingest.enqueue_backfill",
+        payload={"batch_prefix": batch_id, "tally_company": tally_company, "size": len(xml_payload)},
+        handler=_run,
+        idempotency_key=idempotency_key,
+    )
+
+
+@frappe.whitelist(methods=["POST"])
 def submit_reconcile_snapshot(
     report_date: str,
     tally_rows: str | list[dict[str, Any]],
-    erp_rows: str | list[dict[str, Any]],
+    erp_rows: str | list[dict[str, Any]] | None = None,
     company: str = "",
     period_from: str = "",
     period_to: str = "",
     sync_batch: str = "",
     idempotency_key: str | None = None,
 ) -> dict[str, Any]:
-    """Persist a reconciliation comparison report against Tally balances."""
+    """Persist a reconciliation report; computes ERP rows directly from MariaDB when omitted."""
     require_roles(TALLY_INGEST_ROLES)
     t_rows = json.loads(tally_rows) if isinstance(tally_rows, str) else tally_rows
-    e_rows = json.loads(erp_rows) if isinstance(erp_rows, str) else erp_rows
+    e_rows = (
+        (json.loads(erp_rows) if isinstance(erp_rows, str) else erp_rows)
+        if erp_rows is not None
+        else compute_erp_reconcile_rows(company=company)
+    )
 
     return execute_idempotent(
         endpoint="windseal_core.api.v1.ingest.submit_reconcile_snapshot",

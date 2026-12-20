@@ -34,7 +34,10 @@ make build-agent-windows   # Cross-compiles static Windows .exe for the Tally PC
 
 ## Documentation
 
+- [What's Left (Detailed Go-Live Checklist)](docs/whats-left.md)
+- [Phased Plan & Timeline](docs/phases.md)
 - [Database Schema & DocTypes](docs/database-schema.md)
 - [OpenAPI 3.1 Spec](docs/api/openapi.yaml)
+- [Frontend Integration Quickstart](docs/frontend-quickstart.md)
 - [Setup & Run Guide (Local + VPS)](docs/setup-and-run.md)
 - [Tally Intake Checklist](docs/tally-intake-checklist.md) — send to the business/accountant to fill in the missing company-specific Tally details.

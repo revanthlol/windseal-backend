@@ -1,7 +1,7 @@
 openapi: 3.1.0
 info:
   title: Windseal ERP + CRM Backend API
-  version: 0.2.0
+  version: 0.3.0
   description: |
     Versioned API exposed by the `windseal_core` Frappe v16 app.
 
@@ -159,6 +159,23 @@ paths:
       responses:
         "200":
           description: Full reconciliation report document
+  /api/method/windseal_core.api.v1.sync.retry_sync_log:
+    post:
+      summary: Replay a failed sync log from its saved payload after fixing mapping rules
+      parameters:
+        - $ref: "#/components/parameters/IdempotencyKey"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [log_name]
+              properties:
+                log_name: { type: string }
+      responses:
+        "200":
+          description: Retry result
   /api/method/windseal_core.api.v1.sync.signoff_reconcile_report:
     post:
       summary: Mark a reconciliation report as signed off by accountant
@@ -253,6 +270,27 @@ paths:
       responses:
         "200":
           description: Supplier document
+  /api/method/windseal_core.api.v1.masters.upsert_supplier:
+    post:
+      summary: Create or update a Supplier (blocked if Tally-owned)
+      parameters:
+        - $ref: "#/components/parameters/IdempotencyKey"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [supplier_name]
+              properties:
+                name: { type: string }
+                supplier_name: { type: string }
+                gstin: { type: string }
+                email_id: { type: string }
+                mobile_no: { type: string }
+      responses:
+        "200":
+          description: Upserted supplier
   /api/method/windseal_core.api.v1.masters.list_items:
     get:
       summary: Paginated Item list with multi-field search
@@ -279,6 +317,28 @@ paths:
       responses:
         "200":
           description: Item document
+  /api/method/windseal_core.api.v1.masters.upsert_item:
+    post:
+      summary: Create or update an Item (blocked if Tally-owned)
+      parameters:
+        - $ref: "#/components/parameters/IdempotencyKey"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [item_code]
+              properties:
+                item_code: { type: string }
+                item_name: { type: string }
+                item_group: { type: string }
+                stock_uom: { type: string }
+                gst_hsn_code: { type: string }
+                standard_rate: { type: number }
+      responses:
+        "200":
+          description: Upserted item
   /api/method/windseal_core.api.v1.transactions.list_sales_invoices:
     get:
       summary: Paginated Sales Invoice list
@@ -304,6 +364,26 @@ paths:
       responses:
         "200":
           description: Sales Invoice document
+  /api/method/windseal_core.api.v1.transactions.create_sales_invoice:
+    post:
+      summary: Create a draft Sales Invoice (blocked while Tally owns Sales Invoice)
+      parameters:
+        - $ref: "#/components/parameters/IdempotencyKey"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [customer, items]
+              properties:
+                customer: { type: string }
+                posting_date: { type: string, format: date }
+                due_date: { type: string, format: date }
+                items: { type: array, items: { $ref: "#/components/schemas/OrderItem" } }
+      responses:
+        "200":
+          description: Created Sales Invoice
   /api/method/windseal_core.api.v1.transactions.list_purchase_invoices:
     get:
       summary: Paginated Purchase Invoice list
@@ -326,6 +406,26 @@ paths:
       responses:
         "200":
           description: Purchase Invoice document
+  /api/method/windseal_core.api.v1.transactions.create_purchase_invoice:
+    post:
+      summary: Create a draft Purchase Invoice (blocked while Tally owns Purchase Invoice)
+      parameters:
+        - $ref: "#/components/parameters/IdempotencyKey"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [supplier, items]
+              properties:
+                supplier: { type: string }
+                bill_no: { type: string }
+                posting_date: { type: string, format: date }
+                items: { type: array, items: { $ref: "#/components/schemas/OrderItem" } }
+      responses:
+        "200":
+          description: Created Purchase Invoice
   /api/method/windseal_core.api.v1.transactions.list_payment_entries:
     get:
       summary: Paginated Payment Entry list
@@ -345,6 +445,29 @@ paths:
       responses:
         "200":
           description: Payment Entry document
+  /api/method/windseal_core.api.v1.transactions.create_payment_entry:
+    post:
+      summary: Create a draft Payment Entry (blocked while Tally owns Payment Entry)
+      parameters:
+        - $ref: "#/components/parameters/IdempotencyKey"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [payment_type, party_type, party, paid_amount]
+              properties:
+                payment_type: { type: string, enum: [Receive, Pay, Internal Transfer] }
+                party_type: { type: string }
+                party: { type: string }
+                paid_amount: { type: number }
+                posting_date: { type: string, format: date }
+                reference_no: { type: string }
+                reference_date: { type: string, format: date }
+      responses:
+        "200":
+          description: Created Payment Entry
   /api/method/windseal_core.api.v1.transactions.list_journal_entries:
     get:
       summary: Paginated Journal Entry list
@@ -364,6 +487,26 @@ paths:
       responses:
         "200":
           description: Journal Entry document
+  /api/method/windseal_core.api.v1.transactions.create_journal_entry:
+    post:
+      summary: Create a draft Journal Entry (blocked while Tally owns Journal Entry)
+      parameters:
+        - $ref: "#/components/parameters/IdempotencyKey"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [accounts]
+              properties:
+                voucher_type: { type: string, default: Journal Entry }
+                posting_date: { type: string, format: date }
+                user_remark: { type: string }
+                accounts: { type: array, items: { type: object } }
+      responses:
+        "200":
+          description: Created Journal Entry
   /api/method/windseal_core.api.v1.transactions.list_quotations:
     get:
       summary: Paginated Quotation list
@@ -587,9 +730,9 @@ paths:
       responses:
         "200":
           description: Soft-delete count & GUID list
-  /api/method/windseal_core.api.v1.ingest.submit_reconcile_snapshot:
+  /api/method/windseal_core.api.v1.ingest.enqueue_backfill:
     post:
-      summary: Submit Tally vs ERPNext balance snapshot for reconciliation
+      summary: Queue a large Tally XML export for chunked background ingest on queue-long
       parameters:
         - $ref: "#/components/parameters/IdempotencyKey"
       requestBody:
@@ -598,7 +741,27 @@ paths:
           application/json:
             schema:
               type: object
-              required: [report_date, tally_rows, erp_rows]
+              required: [xml_payload]
+              properties:
+                xml_payload: { type: string }
+                tally_company: { type: string }
+                batch_prefix: { type: string }
+                chunk_size: { type: integer, minimum: 10, maximum: 500, default: 200 }
+      responses:
+        "200":
+          description: Queued backfill batch metadata
+  /api/method/windseal_core.api.v1.ingest.submit_reconcile_snapshot:
+    post:
+      summary: Submit Tally snapshot for reconciliation (ERP rows computed from MariaDB when omitted)
+      parameters:
+        - $ref: "#/components/parameters/IdempotencyKey"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [report_date, tally_rows]
               properties:
                 report_date: { type: string, format: date }
                 tally_rows: { type: array, items: { type: object } }

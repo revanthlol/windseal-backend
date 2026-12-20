@@ -175,6 +175,46 @@ def get_supplier(name: str) -> dict[str, Any]:
     return _get_master("Supplier", name)
 
 
+@frappe.whitelist(methods=["POST"])
+def upsert_supplier(
+    supplier_name: str,
+    supplier_group: str = "All Supplier Groups",
+    supplier_type: str = "Company",
+    gstin: str = "",
+    email_id: str = "",
+    mobile_no: str = "",
+    name: str | None = None,
+    idempotency_key: str | None = None,
+) -> dict[str, Any]:
+    require_roles(ACCOUNTS_ROLES)
+    payload = {
+        "doctype": "Supplier",
+        "supplier_name": supplier_name,
+        "supplier_group": supplier_group,
+        "supplier_type": supplier_type,
+        "gstin": gstin,
+        "email_id": email_id,
+        "mobile_no": mobile_no,
+    }
+
+    def _run() -> dict[str, Any]:
+        if name and frappe.db.exists("Supplier", name):
+            doc = frappe.get_doc("Supplier", name)
+            doc.update(payload)
+            doc.save()
+            return {"name": doc.name, "action": "updated"}
+        doc = frappe.get_doc(payload)
+        doc.insert()
+        return {"name": doc.name, "action": "created"}
+
+    return execute_idempotent(
+        endpoint="windseal_core.api.v1.masters.upsert_supplier",
+        payload={**payload, "name": name},
+        handler=_run,
+        idempotency_key=idempotency_key,
+    )
+
+
 @frappe.whitelist(methods=["GET"])
 def list_items(page: int = 1, page_size: int = 25, search: str | None = None, sync_state: str | None = None) -> dict[str, Any]:
     return _list_master("Item", page, page_size, search, sync_state)
@@ -183,3 +223,44 @@ def list_items(page: int = 1, page_size: int = 25, search: str | None = None, sy
 @frappe.whitelist(methods=["GET"])
 def get_item(name: str) -> dict[str, Any]:
     return _get_master("Item", name)
+
+
+@frappe.whitelist(methods=["POST"])
+def upsert_item(
+    item_code: str,
+    item_name: str = "",
+    item_group: str = "All Item Groups",
+    stock_uom: str = "Nos",
+    gst_hsn_code: str = "",
+    standard_rate: float = 0.0,
+    is_stock_item: int = 1,
+    idempotency_key: str | None = None,
+) -> dict[str, Any]:
+    require_roles(ACCOUNTS_ROLES)
+    payload = {
+        "doctype": "Item",
+        "item_code": item_code,
+        "item_name": item_name or item_code,
+        "item_group": item_group,
+        "stock_uom": stock_uom,
+        "gst_hsn_code": gst_hsn_code,
+        "standard_rate": float(standard_rate or 0.0),
+        "is_stock_item": int(bool(is_stock_item)),
+    }
+
+    def _run() -> dict[str, Any]:
+        if frappe.db.exists("Item", item_code):
+            doc = frappe.get_doc("Item", item_code)
+            doc.update(payload)
+            doc.save()
+            return {"name": doc.name, "action": "updated"}
+        doc = frappe.get_doc(payload)
+        doc.insert()
+        return {"name": doc.name, "action": "created"}
+
+    return execute_idempotent(
+        endpoint="windseal_core.api.v1.masters.upsert_item",
+        payload=payload,
+        handler=_run,
+        idempotency_key=idempotency_key,
+    )

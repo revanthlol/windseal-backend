@@ -40,6 +40,7 @@ func saveState(path string, st agentState) {
 
 func main() {
 	cfgPath := flag.String("config", "config.json", "Path to agent JSON configuration")
+	importXMLPath := flag.String("import-xml", "", "Optional: upload one Tally XML export file via enqueue_backfill and exit")
 	flag.Parse()
 
 	cfg, err := config.Load(*cfgPath)
@@ -58,6 +59,19 @@ func main() {
 
 	ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)
 	defer stop()
+
+	if *importXMLPath != "" {
+		raw, err := os.ReadFile(*importXMLPath)
+		if err != nil {
+			log.Fatalf("read xml file: %v", err)
+		}
+		idemKey := fmt.Sprintf("backfill-%s-%d", filepath.Base(*importXMLPath), len(raw))
+		if err := erpClient.EnqueueBackfill(ctx, string(raw), cfg.TallyCompany, "", 200, idemKey); err != nil {
+			log.Fatalf("enqueue_backfill failed: %v", err)
+		}
+		log.Printf("queued backfill from %s (%d bytes)", *importXMLPath, len(raw))
+		return
+	}
 
 	log.Printf("windseal-tally-agent started (tally=%s erp=%s poll=%ds last_alter_id=%d)",
 		cfg.TallyURL, cfg.ERPBaseURL, cfg.PollIntervalSeconds, state.LastAlterID)

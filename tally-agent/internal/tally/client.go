@@ -109,6 +109,12 @@ func (c *Client) ExportDeltaVouchers(ctx context.Context, company string, afterA
 	return resp, maxID, nil
 }
 
+// ExportMasters fetches all Ledger and StockItem masters from Tally for initial load.
+func (c *Client) ExportMasters(ctx context.Context, company, tallyType string) (string, error) {
+	xmlReq := buildMastersRequest(company, tallyType)
+	return c.postXML(ctx, xmlReq)
+}
+
 // ExportActiveGUIDs fetches all active GUIDs for a Tally collection type (e.g. Voucher, Ledger, StockItem).
 func (c *Client) ExportActiveGUIDs(ctx context.Context, company, tallyType string) ([]string, error) {
 	xmlReq := buildGUIDListRequest(company, tallyType)
@@ -168,6 +174,24 @@ func buildCompanyAlterIDRequest(company string) string {
     </TDLMESSAGE></TDL>
   </DESC></BODY>
 </ENVELOPE>`, companyTag)
+}
+
+func buildMastersRequest(company, tallyType string) string {
+	return fmt.Sprintf(`<ENVELOPE>
+  <HEADER><VERSION>1</VERSION><TALLYREQUEST>Export</TALLYREQUEST><TYPE>Collection</TYPE><ID>WindsealMasters</ID></HEADER>
+  <BODY><DESC>
+    <STATICVARIABLES>
+      <SVEXPORTFORMAT>$$SysName:XML</SVEXPORTFORMAT>
+      <SVCURRENTCOMPANY>%s</SVCURRENTCOMPANY>
+    </STATICVARIABLES>
+    <TDL><TDLMESSAGE>
+      <COLLECTION NAME="WindsealMasters" ISMODIFY="No">
+        <TYPE>%s</TYPE>
+        <FETCH>GUID,ALTERID,NAME,PARENT,PARTYGSTIN,GSTIN,LEDSTATENAME,STATENAME,EMAIL,LEDGERPHONE,LEDGERMOBILE,ADDRESS,BASEUNITS,HSNCODE,OPENINGBALANCE,OPENINGRATE</FETCH>
+      </COLLECTION>
+    </TDLMESSAGE></TDL>
+  </DESC></BODY>
+</ENVELOPE>`, company, tallyType)
 }
 
 func buildGUIDListRequest(company, tallyType string) string {

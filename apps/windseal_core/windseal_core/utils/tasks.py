@@ -22,6 +22,13 @@ def check_tally_heartbeat() -> None:
     if (now - last_hb) > timedelta(minutes=2) and settings.tally_agent_status == "Online":
         settings.tally_agent_status = "Agent Offline"
         settings.save(ignore_permissions=True)
+        from windseal_core.utils.hooks import emit_n8n_alert
+
+        emit_n8n_alert(
+            event="tally.agent_offline",
+            message="No heartbeat from Windseal Tally agent for over 2 minutes.",
+            details={"last_heartbeat_at": str(settings.last_heartbeat_at)},
+        )
 
 
 def prune_idempotency_records() -> None:
