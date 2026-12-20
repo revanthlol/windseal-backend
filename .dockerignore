@@ -1,0 +1,13 @@
+.git
+.github
+.pytest_cache
+__pycache__
+*.pyc
+*.pyo
+docs
+infra
+tally-agent
+apps/windseal_core/windseal_core/tests
+*.md
+Makefile
+pyproject.toml

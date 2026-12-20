@@ -53,18 +53,30 @@ def _payload_hash(payload: dict[str, Any]) -> str:
     return hashlib.sha256(raw).hexdigest()
 
 
+def _load_ownership_map() -> dict[str, str]:
+    """Read all entity ownership rules once per batch to avoid N+1 settings queries."""
+    import frappe
+
+    if not frappe.db.exists("DocType", "Windseal Sync Settings"):
+        return {}
+    settings = frappe.get_single("Windseal Sync Settings")
+    return {r.entity_type: (r.owner_system or "ERPNext") for r in (settings.get("ownership_rules") or [])}
+
+
 def _upsert_by_guid(
     doctype: str,
     payload: dict[str, Any],
     *,
     batch_name: str,
+    owner_map: dict[str, str] | None = None,
+    synced_at: Any = None,
     idempotency_key: str | None = None,
 ) -> tuple[str, str]:
     """Idempotently create or update a synced document keyed on `tally_guid`."""
     import frappe
     from frappe.utils import now_datetime
 
-    owner = get_entity_owner(doctype)
+    owner = owner_map.get(doctype, "ERPNext") if owner_map is not None else get_entity_owner(doctype)
     allowed, reason = is_write_allowed(doctype, owner, is_from_adapter=True)
     if not allowed:
         frappe.get_doc(
@@ -83,7 +95,7 @@ def _upsert_by_guid(
         return "skipped", ""
 
     guid = payload["tally_guid"]
-    payload["tally_last_synced_at"] = now_datetime()
+    payload["tally_last_synced_at"] = synced_at or now_datetime()
     existing_name = frappe.db.get_value(doctype, {"tally_guid": guid}, "name")
 
     if existing_name:
@@ -174,6 +186,8 @@ def ingest_mapped_records(
 
     counts = {"created": 0, "updated": 0, "skipped": 0, "failed": 0}
     errors: list[str] = []
+    owner_map = _load_ownership_map()
+    synced_at = now_datetime()
 
     for doctype, payload in items_to_process:
         try:
@@ -181,6 +195,8 @@ def ingest_mapped_records(
                 doctype,
                 payload,
                 batch_name=batch.name,
+                owner_map=owner_map,
+                synced_at=synced_at,
                 idempotency_key=idempotency_key,
             )
             counts[key] += 1

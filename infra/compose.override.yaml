@@ -73,6 +73,9 @@ services:
       - EXECUTIONS_DATA_MAX_AGE=72
       - EXECUTIONS_DATA_SAVE_ON_SUCCESS=none
       - N8N_DEFAULT_BINARY_DATA_MODE=filesystem
+      - N8N_DIAGNOSTICS_ENABLED=false
+      - N8N_VERSION_NOTIFICATIONS_ENABLED=false
+      - NODE_OPTIONS=--max-old-space-size=960
       - GENERIC_TIMEZONE=${TZ:-Asia/Kolkata}
     volumes:
       - n8n-data:/home/node/.n8n

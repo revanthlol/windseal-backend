@@ -3,11 +3,11 @@ package tally
 import (
 	"bytes"
 	"context"
+	"encoding/xml"
 	"errors"
 	"fmt"
 	"io"
 	"net/http"
-	"regexp"
 	"strconv"
 	"strings"
 	"sync"
@@ -19,12 +19,6 @@ const (
 	StatusTallyOffline     = "Tally Offline"
 	StatusCompanyNotLoaded = "Company Not Loaded"
 	StatusDialogOpen       = "Dialog Open"
-)
-
-var (
-	alterIDRe = regexp.MustCompile(`<ALT(?:ER)?VCHID>\s*(\d+)\s*</ALT(?:ER)?VCHID>|<ALT(?:ER)?ID>\s*(\d+)\s*</ALT(?:ER)?ID>`)
-	companyRe = regexp.MustCompile(`<NAME[^>]*>\s*([^<]+?)\s*</NAME>`)
-	guidRe    = regexp.MustCompile(`<GUID>\s*([^<]+?)\s*</GUID>`)
 )
 
 // Client sends strictly sequential XML-over-HTTP requests to Tally (:9000).
@@ -72,8 +66,7 @@ func (c *Client) postXML(ctx context.Context, body string) (string, error) {
 // CheckStatus queries Tally for its active company and latest AlterID.
 // Returns (status, detectedCompany, maxAlterID).
 func (c *Client) CheckStatus(ctx context.Context) (string, string, int) {
-	xmlReq := buildCompanyAlterIDRequest(c.company)
-	resp, err := c.postXML(ctx, xmlReq)
+	resp, err := c.postXML(ctx, buildCompanyAlterIDRequest(c.company))
 	if err != nil {
 		if errors.Is(err, context.DeadlineExceeded) {
 			return StatusDialogOpen, c.company, 0
@@ -85,9 +78,7 @@ func (c *Client) CheckStatus(ctx context.Context) (string, string, int) {
 	}
 	company := c.company
 	if company == "" {
-		if m := companyRe.FindStringSubmatch(resp); len(m) > 1 {
-			company = strings.TrimSpace(m[1])
-		}
+		company = ExtractFirstTagText(resp, "NAME")
 	}
 	if company == "" {
 		return StatusCompanyNotLoaded, "", 0
@@ -97,8 +88,7 @@ func (c *Client) CheckStatus(ctx context.Context) (string, string, int) {
 
 // ExportDeltaVouchers requests vouchers with AlterID > `afterAlterID` via TDL collection filter.
 func (c *Client) ExportDeltaVouchers(ctx context.Context, company string, afterAlterID int) (string, int, error) {
-	xmlReq := buildDeltaVouchersRequest(company, afterAlterID)
-	resp, err := c.postXML(ctx, xmlReq)
+	resp, err := c.postXML(ctx, buildDeltaVouchersRequest(company, afterAlterID))
 	if err != nil {
 		return "", afterAlterID, err
 	}
@@ -109,49 +99,90 @@ func (c *Client) ExportDeltaVouchers(ctx context.Context, company string, afterA
 	return resp, maxID, nil
 }
 
-// ExportMasters fetches all Ledger and StockItem masters from Tally for initial load.
+// ExportMasters fetches all Ledger or StockItem masters from Tally for initial load.
 func (c *Client) ExportMasters(ctx context.Context, company, tallyType string) (string, error) {
-	xmlReq := buildMastersRequest(company, tallyType)
-	return c.postXML(ctx, xmlReq)
+	return c.postXML(ctx, buildMastersRequest(company, tallyType))
 }
 
-// ExportActiveGUIDs fetches all active GUIDs for a Tally collection type (e.g. Voucher, Ledger, StockItem).
+// ExportActiveGUIDs fetches all active GUIDs for a Tally collection type.
 func (c *Client) ExportActiveGUIDs(ctx context.Context, company, tallyType string) ([]string, error) {
-	xmlReq := buildGUIDListRequest(company, tallyType)
-	resp, err := c.postXML(ctx, xmlReq)
+	resp, err := c.postXML(ctx, buildGUIDListRequest(company, tallyType))
 	if err != nil {
 		return nil, err
 	}
 	return ExtractGUIDs(resp), nil
 }
 
+// scanTagTexts streams XML tokens with constant memory (avoids regex backtracking on huge dumps).
+func scanTagTexts(xmlText string, visit func(tag, text string) bool) {
+	dec := xml.NewDecoder(strings.NewReader(xmlText))
+	dec.Strict = false
+	var current string
+	var buf strings.Builder
+	for {
+		tok, err := dec.Token()
+		if err != nil {
+			return
+		}
+		switch t := tok.(type) {
+		case xml.StartElement:
+			current = t.Name.Local
+			buf.Reset()
+		case xml.CharData:
+			if current != "" {
+				buf.Write(t)
+			}
+		case xml.EndElement:
+			if current == t.Name.Local {
+				text := strings.TrimSpace(buf.String())
+				if text != "" && !visit(current, text) {
+					return
+				}
+				current = ""
+				buf.Reset()
+			}
+		}
+	}
+}
+
+func ExtractFirstTagText(xmlText, tag string) string {
+	var found string
+	scanTagTexts(xmlText, func(t, text string) bool {
+		if t == tag {
+			found = text
+			return false
+		}
+		return true
+	})
+	return found
+}
+
 func ExtractGUIDs(xmlText string) []string {
 	seen := make(map[string]struct{})
 	var out []string
-	for _, m := range guidRe.FindAllStringSubmatch(xmlText, -1) {
-		g := strings.TrimSpace(m[1])
-		if g == "" {
-			continue
+	scanTagTexts(xmlText, func(tag, text string) bool {
+		if tag == "GUID" {
+			if _, exists := seen[text]; !exists {
+				seen[text] = struct{}{}
+				out = append(out, text)
+			}
 		}
-		if _, exists := seen[g]; !exists {
-			seen[g] = struct{}{}
-			out = append(out, g)
-		}
-	}
+		return true
+	})
 	return out
 }
 
 func ExtractMaxAlterID(xmlText string) int {
 	maxID := 0
-	for _, m := range alterIDRe.FindAllStringSubmatch(xmlText, -1) {
-		raw := m[1]
-		if raw == "" {
-			raw = m[2]
+	scanTagTexts(xmlText, func(tag, text string) bool {
+		switch tag {
+		case "ALTERID", "ALTID", "ALTVCHID", "ALTERVCHID":
+			if v, err := strconv.Atoi(text); err == nil && v > maxID {
+				maxID = v
+			}
 		}
-		if v, err := strconv.Atoi(raw); err == nil && v > maxID {
-			maxID = v
-		}
-	}
+		return true
+	})
 	return maxID
 }
 
