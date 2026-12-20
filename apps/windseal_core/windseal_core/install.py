@@ -37,3 +37,8 @@ def after_install() -> None:
     if not settings.reconcile_tolerance:
         settings.reconcile_tolerance = 1.0
     settings.save(ignore_permissions=True)
+
+    # Seed Windseal Hardware's standard ERPNext categories, regions, brands, UOMs, and branches.
+    from windseal_core.domain import bootstrap_domain
+
+    bootstrap_domain()

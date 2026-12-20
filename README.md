@@ -34,6 +34,7 @@ make build-agent-windows   # Cross-compiles static Windows .exe for the Tally PC
 
 ## Documentation
 
+- [Domain Model (Windseal Hardware Industries)](docs/domain-model.md)
 - [What's Left (Detailed Go-Live Checklist)](docs/whats-left.md)
 - [Phased Plan & Timeline](docs/phases.md)
 - [Database Schema & DocTypes](docs/database-schema.md)

@@ -45,7 +45,7 @@ def test_idempotency_hash_is_order_independent():
 
 def test_custom_field_and_doctype_integrity():
     custom_fields = json.loads((APP_ROOT / "fixtures" / "custom_field.json").read_text())
-    assert len(custom_fields) == 78
+    assert len(custom_fields) == 105
     assert all(cf["module"] == "Windseal Core" for cf in custom_fields)
 
     roles = json.loads((APP_ROOT / "fixtures" / "role.json").read_text())

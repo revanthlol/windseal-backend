@@ -1,7 +1,7 @@
 openapi: 3.1.0
 info:
   title: Windseal ERP + CRM Backend API
-  version: 0.3.0
+  version: 0.4.0
   description: |
     Versioned API exposed by the `windseal_core` Frappe v16 app.
 
@@ -20,6 +20,117 @@ servers:
 security:
   - FrappeTokenAuth: []
 paths:
+  /api/method/windseal_core.api.v1.catalog.list_catalog:
+    get:
+      summary: Filter Windseal Hardware catalog by category, brand, system type, material, finish, or load capacity
+      parameters:
+        - $ref: "#/components/parameters/Page"
+        - $ref: "#/components/parameters/PageSize"
+        - name: item_group
+          in: query
+          schema: { type: string }
+        - name: brand
+          in: query
+          schema: { type: string }
+        - name: system_type
+          in: query
+          schema: { type: string }
+        - name: material
+          in: query
+          schema: { type: string }
+        - name: finish
+          in: query
+          schema: { type: string }
+        - name: min_load_kg
+          in: query
+          schema: { type: number }
+        - name: search
+          in: query
+          schema: { type: string }
+      responses:
+        "200":
+          description: Paginated hardware catalog
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/PaginatedEnvelope" }
+  /api/method/windseal_core.api.v1.catalog.list_categories:
+    get:
+      summary: List hardware categories with live SKU counts, brands, customer segments, and India regions
+      responses:
+        "200":
+          description: Domain taxonomy metadata
+  /api/method/windseal_core.api.v1.catalog.list_branches:
+    get:
+      summary: List Windseal head office, factory, and regional dispatch branches
+      responses:
+        "200":
+          description: Branch directory
+  /api/method/windseal_core.api.v1.catalog.branch_stock:
+    get:
+      summary: Live per-branch stock quantities from ERPNext Bin
+      parameters:
+        - $ref: "#/components/parameters/Page"
+        - $ref: "#/components/parameters/PageSize"
+        - name: warehouse
+          in: query
+          schema: { type: string }
+        - name: item_code
+          in: query
+          schema: { type: string }
+        - name: low_stock_only
+          in: query
+          schema: { type: integer, enum: [0, 1] }
+        - name: threshold
+          in: query
+          schema: { type: number, default: 10 }
+      responses:
+        "200":
+          description: Paginated branch stock
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/PaginatedEnvelope" }
+  /api/method/windseal_core.api.v1.catalog.check_warranty:
+    get:
+      summary: Check Windseal 10-year invoice-date warranty eligibility
+      parameters:
+        - name: sales_invoice
+          in: query
+          required: true
+          schema: { type: string }
+        - name: item_code
+          in: query
+          schema: { type: string }
+      responses:
+        "200":
+          description: Warranty eligibility & expiry date
+  /api/method/windseal_core.api.v1.catalog.business_overview:
+    get:
+      summary: Single-call KPI overview (revenue, receivables, payables, open orders/leads, active SKUs, low-stock bins)
+      responses:
+        "200":
+          description: Business KPI summary
+  /api/method/windseal_core.api.v1.catalog.submit_enquiry:
+    post:
+      summary: Public website / catalogue enquiry intake (creates CRM Lead only)
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [contact_name, phone]
+              properties:
+                contact_name: { type: string }
+                phone: { type: string }
+                company_name: { type: string }
+                email: { type: string }
+                city_state: { type: string }
+                product_interest: { type: string }
+                estimated_openings: { type: integer }
+      responses:
+        "200":
+          description: Enquiry received reference ID
   /api/method/windseal_core.api.v1.health.ping:
     get:
       summary: Public liveness probe
