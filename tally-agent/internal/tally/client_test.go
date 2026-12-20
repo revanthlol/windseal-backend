@@ -4,6 +4,7 @@ import (
 	"context"
 	"net/http"
 	"net/http/httptest"
+	"strings"
 	"testing"
 	"time"
 )
@@ -20,6 +21,13 @@ func TestExtractGUIDsDeduplicates(t *testing.T) {
 	got := ExtractGUIDs(xml)
 	if len(got) != 2 || got[0] != "g-1" || got[1] != "g-2" {
 		t.Fatalf("unexpected GUIDs: %v", got)
+	}
+}
+
+func TestBuildRequestsEscapeSpecialXMLCharacters(t *testing.T) {
+	req := buildDeltaVouchersRequest(`Windseal & Co. <Pvt>`, 10)
+	if !strings.Contains(req, `Windseal &amp; Co. &lt;Pvt&gt;`) {
+		t.Fatalf("company name was not XML-escaped in request: %s", req)
 	}
 }
 

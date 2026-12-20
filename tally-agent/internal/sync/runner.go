@@ -84,6 +84,9 @@ func (r *Runner) RunCycle(ctx context.Context) {
 		log.Printf("export delta failed: %v", err)
 		return
 	}
+	if xmlPayload == "" || maxID <= r.state.LastAlterID {
+		return
+	}
 	delta := buffer.Delta{
 		IdempotencyKey: fmt.Sprintf("tally-%s-%d-%d", company, r.state.LastAlterID, maxID),
 		Source:         "Tally Delta",

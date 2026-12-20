@@ -345,3 +345,7 @@ def test_backfill_queue_master_writes_and_retry_log(fake_frappe):
     retried = sync.retry_sync_log(log_name=failed["name"], idempotency_key="retry-k1")
     assert retried["action"] == "created"
 
+    # reconcile_deletes must reject arbitrary non-controlled DocTypes.
+    with pytest.raises(fake_frappe.PermissionError):
+        ingest.reconcile_deletes(doctype="User", active_tally_guids=[], idempotency_key="del-bad")
+

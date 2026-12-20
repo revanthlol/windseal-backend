@@ -186,10 +186,16 @@ func ExtractMaxAlterID(xmlText string) int {
 	return maxID
 }
 
+func xmlEscape(s string) string {
+	var b bytes.Buffer
+	_ = xml.EscapeText(&b, []byte(s))
+	return b.String()
+}
+
 func buildCompanyAlterIDRequest(company string) string {
 	companyTag := ""
 	if company != "" {
-		companyTag = fmt.Sprintf("<SVCURRENTCOMPANY>%s</SVCURRENTCOMPANY>", company)
+		companyTag = fmt.Sprintf("<SVCURRENTCOMPANY>%s</SVCURRENTCOMPANY>", xmlEscape(company))
 	}
 	return fmt.Sprintf(`<ENVELOPE>
   <HEADER><VERSION>1</VERSION><TALLYREQUEST>Export</TALLYREQUEST><TYPE>Collection</TYPE><ID>WindsealCompanyInfo</ID></HEADER>
@@ -222,7 +228,7 @@ func buildMastersRequest(company, tallyType string) string {
       </COLLECTION>
     </TDLMESSAGE></TDL>
   </DESC></BODY>
-</ENVELOPE>`, company, tallyType)
+</ENVELOPE>`, xmlEscape(company), xmlEscape(tallyType))
 }
 
 func buildGUIDListRequest(company, tallyType string) string {
@@ -240,7 +246,7 @@ func buildGUIDListRequest(company, tallyType string) string {
       </COLLECTION>
     </TDLMESSAGE></TDL>
   </DESC></BODY>
-</ENVELOPE>`, company, tallyType)
+</ENVELOPE>`, xmlEscape(company), xmlEscape(tallyType))
 }
 
 func buildDeltaVouchersRequest(company string, afterAlterID int) string {
@@ -260,5 +266,5 @@ func buildDeltaVouchersRequest(company string, afterAlterID int) string {
       <SYSTEM TYPE="Formulae" NAME="WindsealAfterAlterID">$AlterId &gt; %d</SYSTEM>
     </TDLMESSAGE></TDL>
   </DESC></BODY>
-</ENVELOPE>`, company, afterAlterID)
+</ENVELOPE>`, xmlEscape(company), afterAlterID)
 }

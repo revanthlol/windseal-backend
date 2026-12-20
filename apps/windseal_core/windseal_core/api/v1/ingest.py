@@ -21,7 +21,17 @@ from windseal_core.adapters.tally.service import (
 )
 from windseal_core.adapters.tally.xml_parser import parse_tally_xml
 from windseal_core.utils.auth import TALLY_INGEST_ROLES, require_roles
-from windseal_core.utils.idempotency import execute_idempotent
+from windseal_core.utils.gateway import mutate
+from windseal_core.utils.ownership import CONTROLLED_ENTITIES
+
+
+def _parse_json_arg(val: str | Any, label: str) -> Any:
+    if not isinstance(val, str):
+        return val
+    try:
+        return json.loads(val)
+    except json.JSONDecodeError as exc:
+        frappe.throw(f"Invalid JSON for {label}: {exc}", frappe.ValidationError)
 
 
 @frappe.whitelist(methods=["POST"])
@@ -36,7 +46,7 @@ def heartbeat(
 
     allowed_statuses = {"Online", "Tally Offline", "Company Not Loaded", "Dialog Open"}
     if status not in allowed_statuses:
-        frappe.throw(f"Invalid agent status: {status}")
+        frappe.throw(f"Invalid agent status: {status}", frappe.ValidationError)
 
     settings = frappe.get_single("Windseal Sync Settings")
     settings.tally_agent_status = status
@@ -66,16 +76,8 @@ def ingest_xml(
     idempotency_key: str | None = None,
 ) -> dict[str, Any]:
     """Parse raw Tally XML inside the isolated adapter and ingest idempotently."""
-    require_roles(TALLY_INGEST_ROLES)
     if not xml_payload or not xml_payload.strip():
-        frappe.throw("xml_payload is required.")
-
-    payload = {
-        "source": source,
-        "entity_type": entity_type,
-        "tally_company": tally_company,
-        "xml_payload": xml_payload,
-    }
+        frappe.throw("xml_payload is required.", frappe.ValidationError)
 
     def _run() -> dict[str, Any]:
         env = parse_tally_xml(xml_payload)
@@ -90,9 +92,15 @@ def ingest_xml(
             idempotency_key=idempotency_key,
         )
 
-    return execute_idempotent(
+    return mutate(
+        roles=TALLY_INGEST_ROLES,
         endpoint="windseal_core.api.v1.ingest.ingest_xml",
-        payload=payload,
+        payload={
+            "source": source,
+            "entity_type": entity_type,
+            "tally_company": tally_company,
+            "xml_payload": xml_payload,
+        },
         handler=_run,
         idempotency_key=idempotency_key,
     )
@@ -108,8 +116,7 @@ def ingest_batch(
     idempotency_key: str | None = None,
 ) -> dict[str, Any]:
     """Ingest normalized JSON records (ledgers, stock_items, vouchers)."""
-    require_roles(TALLY_INGEST_ROLES)
-    data = json.loads(records) if isinstance(records, str) else (records or {})
+    data = _parse_json_arg(records, "records") or {}
 
     def _run() -> dict[str, Any]:
         ledgers = [TallyLedger(**r) for r in data.get("ledgers", [])]
@@ -137,7 +144,8 @@ def ingest_batch(
             idempotency_key=idempotency_key,
         )
 
-    return execute_idempotent(
+    return mutate(
+        roles=TALLY_INGEST_ROLES,
         endpoint="windseal_core.api.v1.ingest.ingest_batch",
         payload={"source": source, "entity_type": entity_type, "records": data},
         handler=_run,
@@ -152,10 +160,17 @@ def reconcile_deletes(
     idempotency_key: str | None = None,
 ) -> dict[str, Any]:
     """Soft-delete ERPNext records whose GUID vanished from Tally."""
-    require_roles(TALLY_INGEST_ROLES)
-    guids = json.loads(active_tally_guids) if isinstance(active_tally_guids, str) else active_tally_guids
+    if doctype not in CONTROLLED_ENTITIES:
+        frappe.throw(
+            f"reconcile_deletes is restricted to controlled entities; got '{doctype}'.",
+            frappe.PermissionError,
+        )
+    guids = _parse_json_arg(active_tally_guids, "active_tally_guids")
+    if not isinstance(guids, list):
+        frappe.throw("active_tally_guids must be a list of strings.", frappe.ValidationError)
 
-    return execute_idempotent(
+    return mutate(
+        roles=TALLY_INGEST_ROLES,
         endpoint="windseal_core.api.v1.ingest.reconcile_deletes",
         payload={"doctype": doctype, "active_tally_guids": sorted(guids)},
         handler=lambda: apply_guid_deletions(doctype, guids),
@@ -172,9 +187,8 @@ def enqueue_backfill(
     idempotency_key: str | None = None,
 ) -> dict[str, Any]:
     """Queue a chunked Tally XML backfill on the `long` RQ worker so HTTP requests return fast."""
-    require_roles(TALLY_INGEST_ROLES)
     if not xml_payload or not xml_payload.strip():
-        frappe.throw("xml_payload is required.")
+        frappe.throw("xml_payload is required.", frappe.ValidationError)
     size = min(max(10, int(chunk_size or 200)), 500)
     batch_id = batch_prefix or f"WS-BF-{frappe.generate_hash(length=8).upper()}"
 
@@ -190,7 +204,8 @@ def enqueue_backfill(
         )
         return {"queued": True, "batch_prefix": batch_id, "chunk_size": size}
 
-    return execute_idempotent(
+    return mutate(
+        roles=TALLY_INGEST_ROLES,
         endpoint="windseal_core.api.v1.ingest.enqueue_backfill",
         payload={"batch_prefix": batch_id, "tally_company": tally_company, "size": len(xml_payload)},
         handler=_run,
@@ -210,15 +225,15 @@ def submit_reconcile_snapshot(
     idempotency_key: str | None = None,
 ) -> dict[str, Any]:
     """Persist a reconciliation report; computes ERP rows directly from MariaDB when omitted."""
-    require_roles(TALLY_INGEST_ROLES)
-    t_rows = json.loads(tally_rows) if isinstance(tally_rows, str) else tally_rows
+    t_rows = _parse_json_arg(tally_rows, "tally_rows")
     e_rows = (
-        (json.loads(erp_rows) if isinstance(erp_rows, str) else erp_rows)
+        _parse_json_arg(erp_rows, "erp_rows")
         if erp_rows is not None
         else compute_erp_reconcile_rows(company=company)
     )
 
-    return execute_idempotent(
+    return mutate(
+        roles=TALLY_INGEST_ROLES,
         endpoint="windseal_core.api.v1.ingest.submit_reconcile_snapshot",
         payload={
             "report_date": report_date,
@@ -267,7 +282,7 @@ def ack_outbox(
     """Acknowledge dispatch or read-path GUID confirmation of an outbox record."""
     require_roles(TALLY_INGEST_ROLES)
     if status not in ("Dispatched", "Confirmed", "Failed"):
-        frappe.throw("status must be Dispatched, Confirmed, or Failed.")
+        frappe.throw("status must be Dispatched, Confirmed, or Failed.", frappe.ValidationError)
 
     doc = frappe.get_doc("Windseal Tally Outbox", reference_id)
     doc.attempts = int(doc.attempts or 0) + (1 if status == "Dispatched" else 0)

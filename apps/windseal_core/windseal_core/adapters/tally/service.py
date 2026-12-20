@@ -189,7 +189,11 @@ def ingest_mapped_records(
     owner_map = _load_ownership_map()
     synced_at = now_datetime()
 
-    for doctype, payload in items_to_process:
+    for idx, (doctype, payload) in enumerate(items_to_process):
+        savepoint = f"ws_sync_row_{idx}"
+        use_savepoint = hasattr(frappe.db, "savepoint") and hasattr(frappe.db, "rollback")
+        if use_savepoint:
+            frappe.db.savepoint(savepoint)
         try:
             key, _ = _upsert_by_guid(
                 doctype,
@@ -201,6 +205,9 @@ def ingest_mapped_records(
             )
             counts[key] += 1
         except Exception as exc:
+            if use_savepoint:
+                frappe.db.rollback(save_point=savepoint)
+            counts["failed"] += 1
             counts["failed"] += 1
             msg = f"{doctype} {payload.get('tally_guid')}: {exc}"
             errors.append(msg)

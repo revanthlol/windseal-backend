@@ -17,27 +17,19 @@ def enforce_document_ownership(doc: Any, method: str | None = None) -> None:
     assert_write_allowed(doc.doctype, is_from_adapter=is_from_adapter)
 
 
-def emit_n8n_event(doc: Any, method: str | None = None) -> None:
-    """Enqueue a lightweight event webhook to internal n8n (non-blocking)."""
+def _enqueue_n8n(path_field: str, payload: dict[str, Any]) -> None:
     import frappe
 
-    if getattr(doc.flags, "from_tally_adapter", False):
-        return
     if not frappe.db.exists("DocType", "Windseal Sync Settings"):
         return
-
     settings = frappe.get_single("Windseal Sync Settings")
     base_url = (settings.n8n_base_url or "").rstrip("/")
-    path = settings.n8n_event_webhook_path or ""
+    path = (getattr(settings, path_field, "") or "").strip()
     if not base_url or not path:
         return
+    if not path.startswith("/"):
+        path = f"/{path}"
 
-    payload = {
-        "event": f"{doc.doctype}.{method or 'changed'}",
-        "doctype": doc.doctype,
-        "name": doc.name,
-        "modified": str(getattr(doc, "modified", "")),
-    }
     frappe.enqueue(
         "windseal_core.utils.hooks.post_webhook",
         queue="short",
@@ -47,29 +39,30 @@ def emit_n8n_event(doc: Any, method: str | None = None) -> None:
     )
 
 
+def emit_n8n_event(doc: Any, method: str | None = None) -> None:
+    """Enqueue a lightweight domain event webhook to internal n8n (non-blocking)."""
+    if getattr(doc.flags, "from_tally_adapter", False):
+        return
+    _enqueue_n8n(
+        "n8n_event_webhook_path",
+        {
+            "event": f"{doc.doctype}.{method or 'changed'}",
+            "doctype": doc.doctype,
+            "name": doc.name,
+            "modified": str(getattr(doc, "modified", "")),
+        },
+    )
+
+
 def emit_n8n_alert(event: str, message: str, details: dict[str, Any] | None = None) -> None:
     """Enqueue an operational alert webhook to internal n8n (`/webhook/windseal-alert`)."""
-    import frappe
-
-    if not frappe.db.exists("DocType", "Windseal Sync Settings"):
-        return
-    settings = frappe.get_single("Windseal Sync Settings")
-    base_url = (settings.n8n_base_url or "").rstrip("/")
-    path = settings.n8n_alert_webhook_path or ""
-    if not base_url or not path:
-        return
-
-    payload = {
-        "event": event,
-        "message": message,
-        "details": details or {},
-    }
-    frappe.enqueue(
-        "windseal_core.utils.hooks.post_webhook",
-        queue="short",
-        url=f"{base_url}{path}",
-        payload=payload,
-        enqueue_after_commit=True,
+    _enqueue_n8n(
+        "n8n_alert_webhook_path",
+        {
+            "event": event,
+            "message": message,
+            "details": details or {},
+        },
     )
 
 
