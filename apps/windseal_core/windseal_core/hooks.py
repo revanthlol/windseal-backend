@@ -70,6 +70,15 @@ scheduler_events = {
         "*/5 * * * *": [
             "windseal_core.utils.tasks.check_tally_heartbeat",
         ],
+        "0 8 * * *": [
+            "windseal_core.utils.tasks.send_low_stock_alerts",
+        ],
+        "30 8 * * *": [
+            "windseal_core.utils.tasks.send_overdue_invoice_reminders",
+        ],
+        "0 9 * * 1": [
+            "windseal_core.utils.tasks.send_weekly_digest",
+        ],
         "0 3 * * *": [
             "windseal_core.utils.tasks.prune_idempotency_records",
         ],

@@ -69,6 +69,13 @@
       "label": "Idempotency Records",
       "link_to": "Windseal Idempotency Record",
       "type": "DocType"
+    },
+    {
+      "color": "Purple",
+      "doc_view": "List",
+      "label": "Branch Staff",
+      "link_to": "Windseal Branch Staff",
+      "type": "DocType"
     }
   ],
   "title": "Windseal Sync"

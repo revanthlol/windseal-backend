@@ -2,16 +2,16 @@
 
 The frontend is a separate project that talks to `windseal_core` over HTTPS. Full contract: [api/openapi.yaml](api/openapi.yaml).
 
-## 1. Auth header
+## 1. Auth & Next.js BFF Proxy
 
-Every authenticated request uses Frappe token auth:
+For browser dashboards (`windseal-dashboard`), authenticate users via `POST /api/method/windseal_core.api.v1.auth.login` inside a server-side proxy (forwarding the `sid` HttpOnly cookie) rather than shipping raw API secrets in client bundles. Server-to-server callers can also use Frappe token auth:
 
 ```http
 Authorization: token <api_key>:<api_secret>
 Content-Type: application/json
 ```
 
-(Only `GET /api/method/windseal_core.api.v1.health.ping` is public.)
+(Public endpoints: `health.ping`, `catalog.submit_enquiry`, `auth.login`, `auth.logout`.)
 
 ## 2. Idempotency on writes
 

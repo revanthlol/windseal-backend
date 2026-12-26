@@ -8,17 +8,18 @@ Everything that can be coded and tested **without** a live VPS, S3 bucket, or Wi
 
 | Component | Status | Notes |
 | --- | --- | --- |
-| 9 Custom DocTypes + 78 Custom Fields + 6 RBAC roles + Desk Workspace | **Complete** | `apps/windseal_core` |
-| Master APIs (`list`/`get`/`upsert` for Customer, Supplier, Item) | **Complete** | Multi-field search pagination fixed |
-| Transaction APIs (`list`/`get`/`create` for Sales Invoice, Purchase Invoice, Payment Entry, Journal Entry, Quotation, Sales Order) | **Complete** | Ownership guard enforced on every write |
+| 10 Custom DocTypes + 113 Custom Fields + 6 RBAC roles + Desk Workspace | **Complete** | `apps/windseal_core` (includes `Windseal Branch Staff` & branch metadata) |
+| Master APIs (`list`/`get`/`upsert` for Customer, Supplier, Item) | **Complete** | Declarative `DocQuerySpec` + branch filter + multi-field search |
+| Transaction APIs (`list`/`get`/`create` for Sales Invoice, Purchase Invoice, Payment Entry, Journal Entry, Quotation, Sales Order) | **Complete** | Ownership guard + branch filter on every list/create |
+| Auth, Staff, Settings & Reporting APIs (`auth.*`, `staff.*`, `settings.*`, `catalog.business_overview`) | **Complete** | Per-user login/RBAC, branch staff CRUD, ageing buckets, sales trend, branch breakdown |
 | CRM APIs (`list`/`get`/`create`/`update_lead_status`) | **Complete** | Triggers n8n event webhook |
 | Sync & Reconcile APIs (`dashboard`, `set_entity_ownership`, `list_sync_batches`, `list_sync_logs`, `retry_sync_log`, `list_mappings`, `upsert_mapping`, `list_reconcile_reports`, `get_reconcile_report`, `signoff_reconcile_report`) | **Complete** | Idempotency enforced on all writes |
 | Tally Ingest APIs (`heartbeat`, `ingest_xml`, `ingest_batch`, `enqueue_backfill`, `reconcile_deletes`, `submit_reconcile_snapshot`, `pending_outbox`, `ack_outbox`) | **Complete** | Auto-computes ERP rows from MariaDB when omitted |
-| Operational Alerts (`emit_n8n_alert` on failed sync batches & agent offline) | **Complete** | Matches `infra/n8n/sync-failure-alert-workflow.json` |
+| Scheduled Automations & Operational Alerts (`send_low_stock_alerts`, `send_overdue_invoice_reminders`, `send_weekly_digest`, `emit_n8n_alert`) | **Complete** | Internal-staff overdue reminders + policy toggles + 6 multi-channel n8n workflows (`SMTP`, `Telegram`, `Slack`) |
 | Chunked async XML backfill (`process_xml_backfill_chunk`) | **Complete** | Runs on `long` RQ worker so Gunicorn never times out |
 | Go Tally Agent (`windseal-tally-agent.exe`) | **Complete** | Delta poll, master export, GUID delete diff (10m), crash-safe buffer, `-import-xml` one-shot uploader, NSSM Windows service script |
-| Infra, Compose overrides, `Dockerfile`, `apps.json`, Caddy, MariaDB, Redis, ops scripts, 3 n8n workflows, CI | **Complete** | Uses maintained open-source v16 apps |
-| OpenAPI 3.1 (`v0.3.0`) + Frontend Quickstart + Demo Seeder | **Complete** | Ready to hand directly to frontend team |
+| Local Full-Stack Docker + Smoke Test (`compose.local.yaml`, `local-up.sh`, `smoke-test-local.sh`) | **Complete** | Boots ERPNext v16 + MariaDB + Redis + n8n, seeds demo data/users, imports n8n workflows, tests Go agent live |
+| Next.js Dashboard Wiring (`windseal-dashboard`) | **Complete** | Server-side BFF proxy (`/api/auth/*`, `/api/erp/*`), dynamic branches, ownership-aware Add guards |
 
 ---
 

@@ -8,27 +8,153 @@
         "responseMode": "onReceived",
         "options": {}
       },
+      "id": "ws-disk-webhook",
       "name": "Disk Alert Webhook",
       "type": "n8n-nodes-base.webhook",
       "typeVersion": 2,
-      "position": [240, 300]
+      "position": [
+        220,
+        300
+      ],
+      "webhookId": "windseal-disk-alert"
     },
     {
       "parameters": {
-        "keepOnlySet": true,
-        "values": {
-          "string": [
+        "mode": "manual",
+        "duplicateItem": false,
+        "assignments": {
+          "assignments": [
             {
-              "name": "alert_text",
-              "value": "=⚠️ VPS Disk Alert on {{ $json.body.host }}: {{ $json.body.disk_percent }}% used (threshold {{ $json.body.threshold }}%)"
+              "id": "subj",
+              "name": "subject",
+              "value": "=[Windseal Ops] Disk Alert on {{ $json.body.host || 'VPS' }} ({{ $json.body.disk_percent }}%)",
+              "type": "string"
+            },
+            {
+              "id": "txt",
+              "name": "text",
+              "value": "=\u26a0\ufe0f *VPS Disk Alert*\nHost: {{ $json.body.host || 'unknown' }}\nUsage: {{ $json.body.disk_percent }}% (threshold {{ $json.body.threshold }}%)",
+              "type": "string"
             }
           ]
-        }
+        },
+        "options": {}
       },
+      "id": "ws-disk-format",
       "name": "Format Message",
       "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        460,
+        300
+      ]
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict"
+          },
+          "conditions": [
+            {
+              "id": "tg1",
+              "leftValue": "={{ $env.TELEGRAM_BOT_TOKEN || '' }}",
+              "rightValue": "",
+              "operator": {
+                "type": "string",
+                "operation": "notEmpty"
+              }
+            },
+            {
+              "id": "tg2",
+              "leftValue": "={{ $env.TELEGRAM_CHAT_ID || '' }}",
+              "rightValue": "",
+              "operator": {
+                "type": "string",
+                "operation": "notEmpty"
+              }
+            }
+          ],
+          "combinator": "and"
+        }
+      },
+      "id": "ws-disk-if-tg",
+      "name": "If Telegram Configured",
+      "type": "n8n-nodes-base.if",
       "typeVersion": 2,
-      "position": [480, 300]
+      "position": [
+        700,
+        180
+      ]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "=https://api.telegram.org/bot{{ $env.TELEGRAM_BOT_TOKEN }}/sendMessage",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ { chat_id: $env.TELEGRAM_CHAT_ID, text: $json.text, parse_mode: 'Markdown' } }}",
+        "options": {}
+      },
+      "id": "ws-disk-tg",
+      "name": "Send Telegram",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        940,
+        180
+      ]
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict"
+          },
+          "conditions": [
+            {
+              "id": "sl1",
+              "leftValue": "={{ $env.SLACK_WEBHOOK_URL || '' }}",
+              "rightValue": "",
+              "operator": {
+                "type": "string",
+                "operation": "notEmpty"
+              }
+            }
+          ],
+          "combinator": "and"
+        }
+      },
+      "id": "ws-disk-if-slack",
+      "name": "If Slack Configured",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2,
+      "position": [
+        700,
+        380
+      ]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "={{ $env.SLACK_WEBHOOK_URL }}",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ { text: $json.text } }}",
+        "options": {}
+      },
+      "id": "ws-disk-slack",
+      "name": "Send Slack",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        940,
+        380
+      ]
     }
   ],
   "connections": {
@@ -42,10 +168,51 @@
           }
         ]
       ]
+    },
+    "Format Message": {
+      "main": [
+        [
+          {
+            "node": "If Telegram Configured",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "If Slack Configured",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "If Telegram Configured": {
+      "main": [
+        [
+          {
+            "node": "Send Telegram",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        []
+      ]
+    },
+    "If Slack Configured": {
+      "main": [
+        [
+          {
+            "node": "Send Slack",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        []
+      ]
     }
   },
-  "active": false,
+  "active": true,
   "settings": {
     "executionOrder": "v1"
-  }
+  },
+  "id": "windseal-disk-alert"
 }

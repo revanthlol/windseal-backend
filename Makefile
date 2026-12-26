@@ -1,4 +1,4 @@
-.PHONY: help test test-py test-go build-agent build-agent-windows validate check-json check-yaml check-scripts
+.PHONY: help test test-py test-go build-agent build-agent-windows validate check-json check-yaml check-scripts local-up local-down local-smoke
 
 SHELL := /bin/bash
 
@@ -22,13 +22,22 @@ build-agent-windows: ## Cross-compile static Windows binary for Tally PC
 validate: check-json check-yaml check-scripts ## Validate JSON, YAML, and shell scripts
 
 check-json: ## Validate all JSON fixtures, DocTypes, and workflows
-	@find apps infra -name '*.json' -print0 | xargs -0 -n1 jq empty
+	@find apps infra -not -path 'infra/frappe_docker/*' -name '*.json' -print0 | xargs -0 -n1 jq empty
 	@echo "All JSON files valid."
 
 check-yaml: ## Validate all YAML configs and OpenAPI spec
-	@find infra docs -type f \( -name '*.yaml' -o -name '*.yml' \) -print0 | xargs -0 -n1 yq '.' >/dev/null
+	@find infra docs -not -path 'infra/frappe_docker/*' -type f \( -name '*.yaml' -o -name '*.yml' \) -print0 | xargs -0 -n1 yq '.' >/dev/null
 	@echo "All YAML files valid."
 
 check-scripts: ## Syntax-check all shell scripts
 	@bash -n infra/scripts/*.sh
 	@echo "All shell scripts valid."
+
+local-up: ## Boot full local ERPNext + n8n stack and seed demo data
+	./infra/scripts/local-up.sh
+
+local-down: ## Stop local ERPNext + n8n stack
+	docker compose -f infra/compose.local.yaml --env-file infra/.env down
+
+local-smoke: ## Run live end-to-end API + Go tally-agent smoke test
+	./infra/scripts/smoke-test-local.sh

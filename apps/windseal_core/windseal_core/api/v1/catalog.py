@@ -7,7 +7,6 @@ from typing import Any
 import frappe
 
 from windseal_core.domain import (
-    BRANCHES,
     BRANDS,
     CUSTOMER_GROUPS,
     DEFAULT_WARRANTY_DAYS,
@@ -15,6 +14,7 @@ from windseal_core.domain import (
     REGIONS,
     compute_warranty_status,
 )
+from windseal_core.reporting import compute_business_overview, get_live_branches
 from windseal_core.utils.auth import READ_ROLES, require_roles
 from windseal_core.utils.gateway import query_page
 from windseal_core.utils.idempotency import execute_idempotent
@@ -108,7 +108,7 @@ def list_categories() -> dict[str, Any]:
 def list_branches() -> dict[str, Any]:
     """Return Windseal's head office, factory, and regional dispatch branches."""
     require_roles(READ_ROLES)
-    return {"branches": list(BRANCHES)}
+    return {"branches": get_live_branches()}
 
 
 @frappe.whitelist(methods=["GET"])
@@ -175,29 +175,10 @@ def check_warranty(sales_invoice: str, item_code: str = "") -> dict[str, Any]:
 
 
 @frappe.whitelist(methods=["GET"])
-def business_overview() -> dict[str, Any]:
-    """Single-call KPI summary for the frontend home dashboard (avoids 6 chatty requests)."""
+def business_overview(branch: str | None = None, days: int = 30) -> dict[str, Any]:
+    """Single-call KPI, ageing, trend, and branch/category summary for Dashboard & Reports."""
     require_roles(READ_ROLES)
-
-    def _scalar(query: str) -> float:
-        res = frappe.db.sql(query, as_dict=True)
-        return float((res[0].get("val") if res else 0.0) or 0.0)
-
-    return {
-        "revenue_total": _scalar(
-            "SELECT SUM(grand_total) AS val FROM `tabSales Invoice` WHERE docstatus = 1 AND tally_soft_deleted = 0"
-        ),
-        "receivables_outstanding": _scalar(
-            "SELECT SUM(outstanding_amount) AS val FROM `tabSales Invoice` WHERE docstatus = 1 AND tally_soft_deleted = 0"
-        ),
-        "payables_outstanding": _scalar(
-            "SELECT SUM(outstanding_amount) AS val FROM `tabPurchase Invoice` WHERE docstatus = 1 AND tally_soft_deleted = 0"
-        ),
-        "open_sales_orders": int(frappe.db.count("Sales Order", {"status": ["not in", ["Completed", "Cancelled", "Closed"]]})),
-        "open_leads": int(frappe.db.count("Lead", {"status": ["in", ["Lead", "Open", "Replied", "Opportunity"]]})),
-        "active_skus": int(frappe.db.count("Item", {"disabled": 0, "tally_soft_deleted": 0})),
-        "low_stock_bins": int(frappe.db.count("Bin", {"actual_qty": ["<=", 10]})),
-    }
+    return compute_business_overview(branch=branch, days=int(days or 30))
 
 
 @frappe.whitelist(allow_guest=True, methods=["POST"])
@@ -217,19 +198,22 @@ def submit_enquiry(
     if not clean_name or not clean_phone:
         frappe.throw("contact_name and phone are required.", frappe.ValidationError)
 
+    from windseal_core.api.v1.crm import ensure_utm_source
+
     payload = {
         "doctype": "Lead",
         "lead_name": clean_name,
         "company_name": (company_name or "").strip()[:140],
         "mobile_no": clean_phone,
         "email_id": (email or "").strip()[:140],
-        "source": "Website Enquiry",
+        "utm_source": "Website Enquiry",
         "ws_project_name": (city_state or "").strip()[:140],
         "ws_product_interest": (product_interest or "").strip()[:500],
         "ws_estimated_openings": max(0, int(estimated_openings or 0)),
     }
 
     def _run() -> dict[str, Any]:
+        ensure_utm_source("Website Enquiry")
         doc = frappe.get_doc(payload)
         doc.insert(ignore_permissions=True)
         return {"reference_id": doc.name, "status": "received"}

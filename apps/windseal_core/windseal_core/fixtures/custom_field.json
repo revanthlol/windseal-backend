@@ -1303,5 +1303,94 @@
     "insert_after": "ws_lr_number",
     "module": "Windseal Core",
     "default": "1"
+  },
+  {
+    "doctype": "Custom Field",
+    "name": "Quotation-ws_dispatch_branch",
+    "dt": "Quotation",
+    "fieldname": "ws_dispatch_branch",
+    "fieldtype": "Link",
+    "label": "Dispatch Branch",
+    "insert_after": "valid_till",
+    "module": "Windseal Core",
+    "options": "Warehouse",
+    "search_index": 1
+  },
+  {
+    "doctype": "Custom Field",
+    "name": "Payment Entry-ws_dispatch_branch",
+    "dt": "Payment Entry",
+    "fieldname": "ws_dispatch_branch",
+    "fieldtype": "Link",
+    "label": "Branch",
+    "insert_after": "reference_date",
+    "module": "Windseal Core",
+    "options": "Warehouse",
+    "search_index": 1
+  },
+  {
+    "doctype": "Custom Field",
+    "name": "Warehouse-ws_branch_section",
+    "dt": "Warehouse",
+    "fieldname": "ws_branch_section",
+    "fieldtype": "Section Break",
+    "label": "Windseal Branch Profile",
+    "insert_after": "warehouse_type",
+    "module": "Windseal Core",
+    "collapsible": 1
+  },
+  {
+    "doctype": "Custom Field",
+    "name": "Warehouse-ws_is_windseal_branch",
+    "dt": "Warehouse",
+    "fieldname": "ws_is_windseal_branch",
+    "fieldtype": "Check",
+    "label": "Is Active Windseal Branch",
+    "insert_after": "ws_branch_section",
+    "module": "Windseal Core",
+    "default": "0"
+  },
+  {
+    "doctype": "Custom Field",
+    "name": "Warehouse-ws_branch_role",
+    "dt": "Warehouse",
+    "fieldname": "ws_branch_role",
+    "fieldtype": "Data",
+    "label": "Branch Role",
+    "insert_after": "ws_is_windseal_branch",
+    "module": "Windseal Core",
+    "length": 64
+  },
+  {
+    "doctype": "Custom Field",
+    "name": "Warehouse-ws_branch_manager",
+    "dt": "Warehouse",
+    "fieldname": "ws_branch_manager",
+    "fieldtype": "Data",
+    "label": "Branch Manager",
+    "insert_after": "ws_branch_role",
+    "module": "Windseal Core",
+    "length": 140
+  },
+  {
+    "doctype": "Custom Field",
+    "name": "Warehouse-ws_branch_phone",
+    "dt": "Warehouse",
+    "fieldname": "ws_branch_phone",
+    "fieldtype": "Data",
+    "label": "Branch Phone",
+    "insert_after": "ws_branch_manager",
+    "module": "Windseal Core",
+    "length": 32
+  },
+  {
+    "doctype": "Custom Field",
+    "name": "Warehouse-ws_branch_address",
+    "dt": "Warehouse",
+    "fieldname": "ws_branch_address",
+    "fieldtype": "Small Text",
+    "label": "Branch Address",
+    "insert_after": "ws_branch_phone",
+    "module": "Windseal Core"
   }
 ]

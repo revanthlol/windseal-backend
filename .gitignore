@@ -43,3 +43,6 @@ secrets/
 Thumbs.db
 .vscode/
 .idea/
+
+# Cloned upstream frappe_docker
+infra/frappe_docker/

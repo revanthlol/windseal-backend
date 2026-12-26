@@ -22,6 +22,9 @@ BRANCHES: tuple[dict[str, str], ...] = (
         "state": "Telangana",
         "pincode": "500090",
         "role": "Head Office",
+        "manager": "Charan Kumar",
+        "phone": "+91 98765 43210",
+        "address": "Plot 14, Bachupally Industrial Corridor, Hyderabad 500090",
     },
     {
         "warehouse_name": "Bowrampet Factory",
@@ -29,6 +32,9 @@ BRANCHES: tuple[dict[str, str], ...] = (
         "state": "Telangana",
         "pincode": "500043",
         "role": "Manufacturing",
+        "manager": "Suresh Reddy",
+        "phone": "+91 98490 11223",
+        "address": "Survey 88, Bowrampet Manufacturing Zone, Hyderabad 500043",
     },
     {
         "warehouse_name": "LB Nagar Branch",
@@ -36,6 +42,9 @@ BRANCHES: tuple[dict[str, str], ...] = (
         "state": "Telangana",
         "pincode": "500068",
         "role": "Branch & Dispatch",
+        "manager": "Ananya Rao",
+        "phone": "+91 98490 33445",
+        "address": "Road 4, LB Nagar Hardware Market, Hyderabad 500068",
     },
     {
         "warehouse_name": "Bengaluru Yelahanka Branch",
@@ -43,6 +52,9 @@ BRANCHES: tuple[dict[str, str], ...] = (
         "state": "Karnataka",
         "pincode": "560064",
         "role": "Branch & Dispatch",
+        "manager": "Rohan Nair",
+        "phone": "+91 91234 56789",
+        "address": "82 Yelahanka Industrial Area, Bengaluru 560064",
     },
     {
         "warehouse_name": "Kolkata Hooghly Branch",
@@ -50,6 +62,9 @@ BRANCHES: tuple[dict[str, str], ...] = (
         "state": "West Bengal",
         "pincode": "712234",
         "role": "Branch & Dispatch",
+        "manager": "Meera Sen",
+        "phone": "+91 99887 66544",
+        "address": "27 NH-2 Dankuni Industrial Hub, Hooghly 712234",
     },
 )
 
@@ -156,6 +171,12 @@ def bootstrap_domain(company: str = "") -> dict[str, int]:
         "warehouses": 0,
     }
 
+    # Fresh headless sites (before ERPNext Setup Wizard) lack root tree nodes.
+    _ensure_record("Item Group", "item_group_name", "All Item Groups", {"is_group": 1})
+    _ensure_record("Customer Group", "customer_group_name", "All Customer Groups", {"is_group": 1})
+    _ensure_record("Territory", "territory_name", "All Territories", {"is_group": 1})
+    _ensure_record("Supplier Group", "supplier_group_name", "All Supplier Groups", {"is_group": 1})
+
     for ig in ITEM_GROUPS:
         if _ensure_record("Item Group", "item_group_name", ig, {"parent_item_group": "All Item Groups"}):
             created["item_groups"] += 1
@@ -189,6 +210,11 @@ def bootstrap_domain(company: str = "") -> dict[str, int]:
                         "city": branch["city"],
                         "state": branch["state"],
                         "pin": branch["pincode"],
+                        "ws_is_windseal_branch": 1,
+                        "ws_branch_role": branch["role"],
+                        "ws_branch_manager": branch["manager"],
+                        "ws_branch_phone": branch["phone"],
+                        "ws_branch_address": branch["address"],
                     }
                 ).insert(ignore_permissions=True)
                 created["warehouses"] += 1

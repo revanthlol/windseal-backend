@@ -24,6 +24,17 @@
     "n8n_base_url",
     "n8n_alert_webhook_path",
     "n8n_event_webhook_path",
+    "org_section",
+    "org_display_name",
+    "default_currency",
+    "timezone",
+    "notifications_section",
+    "email_alerts_enabled",
+    "low_stock_alerts_enabled",
+    "overdue_alerts_enabled",
+    "weekly_digest_enabled",
+    "low_stock_threshold",
+    "alert_recipient_emails",
     "retention_section",
     "sync_log_retention_days",
     "idempotency_retention_hours"
@@ -144,6 +155,74 @@
       "label": "Domain Event Webhook Path",
       "fieldtype": "Data",
       "default": "/webhook/windseal-event"
+    },
+    {
+      "fieldname": "org_section",
+      "label": "Organization Defaults",
+      "fieldtype": "Section Break",
+      "collapsible": 1
+    },
+    {
+      "fieldname": "org_display_name",
+      "label": "Organization Display Name",
+      "fieldtype": "Data",
+      "default": "Windseal Hardware Industries"
+    },
+    {
+      "fieldname": "default_currency",
+      "label": "Default Currency",
+      "fieldtype": "Select",
+      "options": "INR\nUSD",
+      "default": "INR"
+    },
+    {
+      "fieldname": "timezone",
+      "label": "Timezone",
+      "fieldtype": "Select",
+      "options": "Asia/Kolkata\nUTC",
+      "default": "Asia/Kolkata"
+    },
+    {
+      "fieldname": "notifications_section",
+      "label": "Notification & Automation Policy",
+      "fieldtype": "Section Break",
+      "collapsible": 1
+    },
+    {
+      "fieldname": "email_alerts_enabled",
+      "label": "Email Alerts Enabled",
+      "fieldtype": "Check",
+      "default": "1"
+    },
+    {
+      "fieldname": "low_stock_alerts_enabled",
+      "label": "Daily Low-Stock Alerts Enabled",
+      "fieldtype": "Check",
+      "default": "1"
+    },
+    {
+      "fieldname": "overdue_alerts_enabled",
+      "label": "Overdue Invoice Internal Reminders Enabled",
+      "fieldtype": "Check",
+      "default": "1"
+    },
+    {
+      "fieldname": "weekly_digest_enabled",
+      "label": "Weekly Executive Digest Enabled",
+      "fieldtype": "Check",
+      "default": "0"
+    },
+    {
+      "fieldname": "low_stock_threshold",
+      "label": "Low-Stock Threshold",
+      "fieldtype": "Int",
+      "default": "10"
+    },
+    {
+      "fieldname": "alert_recipient_emails",
+      "label": "Internal Alert Recipient Emails",
+      "fieldtype": "Small Text",
+      "description": "Comma-separated internal staff emails for Accounts/Sales/Ops alerts."
     },
     {
       "fieldname": "retention_section",

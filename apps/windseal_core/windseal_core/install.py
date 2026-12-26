@@ -36,6 +36,14 @@ def after_install() -> None:
         settings.poll_interval_seconds = 15
     if not settings.reconcile_tolerance:
         settings.reconcile_tolerance = 1.0
+    if not getattr(settings, "org_display_name", None):
+        settings.org_display_name = "Windseal Hardware Industries"
+    if not getattr(settings, "default_currency", None):
+        settings.default_currency = "INR"
+    if not getattr(settings, "timezone", None):
+        settings.timezone = "Asia/Kolkata"
+    if getattr(settings, "low_stock_threshold", None) is None:
+        settings.low_stock_threshold = 10
     settings.save(ignore_permissions=True)
 
     # Seed Windseal Hardware's standard ERPNext categories, regions, brands, UOMs, and branches.

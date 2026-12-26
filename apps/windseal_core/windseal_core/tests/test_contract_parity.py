@@ -78,7 +78,7 @@ def test_doctype_schemas_and_workspace_shortcuts_are_valid():
         if dt.get("autoname", "").startswith("field:"):
             assert dt["autoname"].split(":", 1)[1] in fieldnames
 
-    assert len(custom_doctypes) == 9
+    assert len(custom_doctypes) == 10
 
     ws = json.loads(
         (APP_ROOT / "windseal_core" / "workspace" / "windseal_sync" / "windseal_sync.json").read_text()

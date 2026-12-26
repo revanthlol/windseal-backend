@@ -904,6 +904,145 @@ paths:
       responses:
         "200":
           description: Updated outbox status
+  /api/method/windseal_core.api.v1.auth.login:
+    post:
+      security: []
+      summary: Authenticate Frappe user and return roles and ownership map
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [usr, pwd]
+              properties:
+                usr: { type: string }
+                pwd: { type: string }
+      responses:
+        "200":
+          description: Authenticated session payload
+  /api/method/windseal_core.api.v1.auth.logout:
+    post:
+      security: []
+      summary: Terminate current Frappe session
+      responses:
+        "200":
+          description: Logout acknowledgement
+  /api/method/windseal_core.api.v1.auth.me:
+    get:
+      summary: Current authenticated user, roles, and write-ownership map
+      responses:
+        "200":
+          description: Session capability payload
+  /api/method/windseal_core.api.v1.staff.list_staff:
+    get:
+      summary: Paginated Windseal Branch Staff directory
+      parameters:
+        - $ref: "#/components/parameters/Page"
+        - $ref: "#/components/parameters/PageSize"
+        - name: branch
+          in: query
+          schema: { type: string }
+        - name: department
+          in: query
+          schema: { type: string }
+        - name: status
+          in: query
+          schema: { type: string }
+        - name: search
+          in: query
+          schema: { type: string }
+      responses:
+        "200":
+          description: Paginated staff rows
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/PaginatedEnvelope" }
+  /api/method/windseal_core.api.v1.staff.get_staff:
+    get:
+      summary: Get single Windseal Branch Staff record
+      parameters:
+        - $ref: "#/components/parameters/DocName"
+      responses:
+        "200":
+          description: Staff record
+  /api/method/windseal_core.api.v1.staff.upsert_staff:
+    post:
+      summary: Create or update a Windseal Branch Staff member (Admin)
+      parameters:
+        - $ref: "#/components/parameters/IdempotencyKey"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [full_name, email, branch]
+              properties:
+                name: { type: string }
+                full_name: { type: string }
+                email: { type: string }
+                phone: { type: string }
+                branch: { type: string }
+                department: { type: string, enum: [Sales, Inventory, Operations, Accounts, Support] }
+                role_title: { type: string }
+                status: { type: string, enum: [Active, On Leave, Inactive] }
+                joined_date: { type: string, format: date }
+      responses:
+        "200":
+          description: Saved staff metadata
+  /api/method/windseal_core.api.v1.settings.get_settings:
+    get:
+      summary: Organization defaults, notification toggles, ownership rules, and branches
+      responses:
+        "200":
+          description: Settings snapshot
+  /api/method/windseal_core.api.v1.settings.update_settings:
+    post:
+      summary: Update organization defaults, notification toggles, branch profile, or ownership (Admin)
+      parameters:
+        - $ref: "#/components/parameters/IdempotencyKey"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                org_display_name: { type: string }
+                default_currency: { type: string, enum: [INR, USD] }
+                timezone: { type: string, enum: [Asia/Kolkata, UTC] }
+                email_alerts_enabled: { type: integer, enum: [0, 1] }
+                low_stock_alerts_enabled: { type: integer, enum: [0, 1] }
+                overdue_alerts_enabled: { type: integer, enum: [0, 1] }
+                weekly_digest_enabled: { type: integer, enum: [0, 1] }
+                low_stock_threshold: { type: integer }
+                alert_recipient_emails: { type: string }
+                branch_name: { type: string }
+                branch_manager: { type: string }
+                branch_phone: { type: string }
+                branch_address: { type: string }
+                ownership_updates: { type: object }
+      responses:
+        "200":
+          description: Updated settings snapshot
+  /api/method/windseal_core.api.v1.settings.trigger_automation:
+    post:
+      summary: Manually trigger low_stock, overdue, or weekly_digest automation (Admin)
+      parameters:
+        - $ref: "#/components/parameters/IdempotencyKey"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [kind]
+              properties:
+                kind: { type: string, enum: [low_stock, overdue, weekly_digest] }
+      responses:
+        "200":
+          description: Dispatch outcome
 components:
   securitySchemes:
     FrappeTokenAuth:

@@ -1,15 +1,29 @@
-# Standalone local development stack (binds only to 127.0.0.1, no public TLS).
-# Run from repo root:
+# Full standalone local development stack (binds only to 127.0.0.1, no TLS).
+# Usage:
+#   ./infra/scripts/local-up.sh
+# Or manually:
 #   docker compose -f infra/compose.local.yaml --env-file infra/.env up -d
+
+x-erp-image: &erp_image
+  image: ${CUSTOM_IMAGE:-windseal-erpnext}:${CUSTOM_TAG:-v16}
+  pull_policy: never
+  restart: unless-stopped
+
+x-depends-configurator: &depends_configurator
+  depends_on:
+    configurator:
+      condition: service_completed_successfully
 
 services:
   db:
-    image: mariadb:10.11
+    image: mariadb:11.8
     mem_limit: 1024m
+    restart: unless-stopped
     command:
       - --character-set-server=utf8mb4
       - --collation-server=utf8mb4_unicode_ci
       - --skip-character-set-client-handshake
+      - --innodb-snapshot-isolation=OFF
     environment:
       MYSQL_ROOT_PASSWORD: ${DB_PASSWORD:-admin}
     volumes:
@@ -18,11 +32,12 @@ services:
     healthcheck:
       test: ["CMD", "healthcheck.sh", "--connect", "--innodb_initialized"]
       interval: 5s
-      retries: 10
+      retries: 20
 
   redis-cache:
     image: redis:7-alpine
     mem_limit: 224m
+    restart: unless-stopped
     command: ["redis-server", "/usr/local/etc/redis/redis.conf"]
     volumes:
       - ./redis/redis-cache.conf:/usr/local/etc/redis/redis.conf:ro
@@ -30,15 +45,102 @@ services:
   redis-queue:
     image: redis:7-alpine
     mem_limit: 96m
+    restart: unless-stopped
     command: ["redis-server", "/usr/local/etc/redis/redis.conf"]
     volumes:
       - ./redis/redis-queue.conf:/usr/local/etc/redis/redis.conf:ro
       - local-redis-queue:/data
 
+  configurator:
+    <<: *erp_image
+    restart: "no"
+    entrypoint: ["bash", "-ec"]
+    command:
+      - >
+        node /usr/local/lib/check-backend.js;
+        ls -1 apps > sites/apps.txt;
+        bench set-config -g db_host db;
+        bench set-config -gp db_port 3306;
+        bench set-config -g redis_cache "redis://redis-cache:6379";
+        bench set-config -g redis_queue "redis://redis-queue:6379";
+        bench set-config -g redis_socketio "redis://redis-queue:6379";
+        bench set-config -gp socketio_port 9000;
+        bench set-config -g webserver_host backend;
+        bench set-config -gp webserver_port 8000;
+        bench set-config -g allow_cors "*";
+    environment:
+      DB_HOST: db
+      DB_PORT: "3306"
+      REDIS_CACHE: redis-cache:6379
+      REDIS_QUEUE: redis-queue:6379
+      SOCKETIO_PORT: "9000"
+      BACKEND: backend:8000
+    volumes:
+      - local-sites:/home/frappe/frappe-bench/sites
+    depends_on:
+      db:
+        condition: service_healthy
+      redis-cache:
+        condition: service_started
+      redis-queue:
+        condition: service_started
+
+  backend:
+    <<: [*erp_image, *depends_configurator]
+    mem_limit: 640m
+    environment:
+      GUNICORN_WORKERS: "2"
+      GUNICORN_THREADS: "4"
+      GUNICORN_TIMEOUT: "120"
+    volumes:
+      - local-sites:/home/frappe/frappe-bench/sites
+
+  websocket:
+    <<: [*erp_image, *depends_configurator]
+    mem_limit: 200m
+    command: ["node", "/home/frappe/frappe-bench/apps/frappe/socketio.js"]
+    volumes:
+      - local-sites:/home/frappe/frappe-bench/sites
+
+  frontend:
+    <<: *erp_image
+    mem_limit: 128m
+    command: ["nginx-entrypoint.sh"]
+    stop_signal: SIGQUIT
+    stop_grace_period: 10s
+    ports:
+      - "127.0.0.1:${LOCAL_ERP_PORT:-8080}:8080"
+    environment:
+      BACKEND: backend:8000
+      SOCKETIO: websocket:9000
+      NGINX_LISTEN_PORT: "8080"
+      FRAPPE_SITE_NAME_HEADER: ${LOCAL_SITE_NAME:-windseal.localhost}
+      CLIENT_MAX_BODY_SIZE: "50m"
+    volumes:
+      - local-sites:/home/frappe/frappe-bench/sites
+    depends_on:
+      - backend
+      - websocket
+
+  queue-long:
+    <<: [*erp_image, *depends_configurator]
+    mem_limit: 512m
+    command: ["bench", "worker", "--queue", "long,default,short"]
+    volumes:
+      - local-sites:/home/frappe/frappe-bench/sites
+
+  scheduler:
+    <<: [*erp_image, *depends_configurator]
+    mem_limit: 256m
+    command: ["bench", "schedule"]
+    volumes:
+      - local-sites:/home/frappe/frappe-bench/sites
+
   n8n:
     image: docker.n8n.io/n8nio/n8n:latest
     mem_limit: 768m
     cpus: "0.5"
+    restart: unless-stopped
     ports:
       - "127.0.0.1:5678:5678"
     environment:
@@ -49,11 +151,21 @@ services:
       - N8N_DEFAULT_BINARY_DATA_MODE=filesystem
       - N8N_DIAGNOSTICS_ENABLED=false
       - N8N_VERSION_NOTIFICATIONS_ENABLED=false
+      - N8N_BLOCK_ENV_ACCESS_IN_NODE=false
       - NODE_OPTIONS=--max-old-space-size=512
+      - GENERIC_TIMEZONE=${TZ:-Asia/Kolkata}
+      - TELEGRAM_BOT_TOKEN=${TELEGRAM_BOT_TOKEN:-}
+      - TELEGRAM_CHAT_ID=${TELEGRAM_CHAT_ID:-}
+      - SLACK_WEBHOOK_URL=${SLACK_WEBHOOK_URL:-}
+      - WINDSEAL_SMTP_ENABLED=${WINDSEAL_SMTP_ENABLED:-false}
+      - WINDSEAL_SMTP_FROM=${WINDSEAL_SMTP_FROM:-alerts@windseal.local}
+      - WINDSEAL_EMAIL_WEBHOOK_URL=${WINDSEAL_EMAIL_WEBHOOK_URL:-}
     volumes:
       - local-n8n-data:/home/node/.n8n
+      - ./n8n:/opt/windseal-n8n:ro
 
 volumes:
   local-db-data:
   local-redis-queue:
+  local-sites:
   local-n8n-data:

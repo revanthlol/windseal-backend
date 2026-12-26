@@ -1,0 +1,137 @@
+{
+  "doctype": "DocType",
+  "allow_rename": 0,
+  "autoname": "WS-EMP-.#####",
+  "custom": 0,
+  "editable_grid": 0,
+  "engine": "InnoDB",
+  "field_order": [
+    "full_name",
+    "email",
+    "phone",
+    "col_break_1",
+    "branch",
+    "department",
+    "role_title",
+    "status",
+    "joined_date"
+  ],
+  "fields": [
+    {
+      "fieldname": "full_name",
+      "label": "Full Name",
+      "fieldtype": "Data",
+      "reqd": 1,
+      "in_list_view": 1,
+      "search_index": 1
+    },
+    {
+      "fieldname": "email",
+      "label": "Email",
+      "fieldtype": "Data",
+      "options": "Email",
+      "reqd": 1,
+      "unique": 1,
+      "in_list_view": 1
+    },
+    {
+      "fieldname": "phone",
+      "label": "Phone",
+      "fieldtype": "Data",
+      "length": 32
+    },
+    {
+      "fieldname": "col_break_1",
+      "fieldtype": "Column Break"
+    },
+    {
+      "fieldname": "branch",
+      "label": "Branch",
+      "fieldtype": "Link",
+      "options": "Warehouse",
+      "reqd": 1,
+      "search_index": 1,
+      "in_list_view": 1
+    },
+    {
+      "fieldname": "department",
+      "label": "Department",
+      "fieldtype": "Select",
+      "options": "Sales\nInventory\nOperations\nAccounts\nSupport",
+      "default": "Sales",
+      "reqd": 1,
+      "in_list_view": 1
+    },
+    {
+      "fieldname": "role_title",
+      "label": "Role / Designation",
+      "fieldtype": "Data",
+      "reqd": 1,
+      "in_list_view": 1
+    },
+    {
+      "fieldname": "status",
+      "label": "Status",
+      "fieldtype": "Select",
+      "options": "Active\nOn Leave\nInactive",
+      "default": "Active",
+      "reqd": 1,
+      "in_list_view": 1
+    },
+    {
+      "fieldname": "joined_date",
+      "label": "Joined Date",
+      "fieldtype": "Date"
+    }
+  ],
+  "istable": 0,
+  "issingle": 0,
+  "module": "Windseal Core",
+  "name": "Windseal Branch Staff",
+  "permissions": [
+    {
+      "role": "System Manager",
+      "read": 1,
+      "write": 1,
+      "create": 1,
+      "delete": 1,
+      "report": 1,
+      "export": 1
+    },
+    {
+      "role": "Windseal Admin",
+      "read": 1,
+      "write": 1,
+      "create": 1,
+      "delete": 1,
+      "report": 1,
+      "export": 1
+    },
+    {
+      "role": "Windseal Sales",
+      "read": 1,
+      "write": 0,
+      "create": 0,
+      "delete": 0
+    },
+    {
+      "role": "Windseal Accounts",
+      "read": 1,
+      "write": 0,
+      "create": 0,
+      "delete": 0
+    },
+    {
+      "role": "Windseal Auditor",
+      "read": 1,
+      "write": 0,
+      "create": 0,
+      "delete": 0
+    }
+  ],
+  "search_fields": "full_name,email,branch,department",
+  "sort_field": "modified",
+  "sort_order": "DESC",
+  "title_field": "full_name",
+  "track_changes": 1
+}

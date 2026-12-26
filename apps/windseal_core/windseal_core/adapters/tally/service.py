@@ -208,7 +208,6 @@ def ingest_mapped_records(
             if use_savepoint:
                 frappe.db.rollback(save_point=savepoint)
             counts["failed"] += 1
-            counts["failed"] += 1
             msg = f"{doctype} {payload.get('tally_guid')}: {exc}"
             errors.append(msg)
             frappe.get_doc(

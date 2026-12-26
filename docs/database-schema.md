@@ -2,8 +2,8 @@
 
 All tables live in **MariaDB** (InnoDB, `utf8mb4`, 1 GB buffer pool, `skip-log-bin`). Core accounting/CRM tables come directly from **ERPNext v16**, **India Compliance**, and **Frappe CRM**. `windseal_core` adds only:
 
-1. **78 Custom Fields** across 9 ERPNext DocTypes (for idempotent Tally sync metadata & soft deletes)
-2. **9 Custom DocTypes** (sync state, ownership enforcement, pluggable mappings, idempotency, reconciliation, and outbox)
+1. **113 Custom Fields** across 12 ERPNext DocTypes (sync metadata, soft deletes, Windseal product specs, branch profiles, and logistics)
+2. **10 Custom DocTypes** (sync state, ownership enforcement, pluggable mappings, idempotency, reconciliation, outbox, and branch staff)
 
 ## Entity-relationship overview
 

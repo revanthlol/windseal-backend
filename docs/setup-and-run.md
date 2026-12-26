@@ -9,6 +9,13 @@ make build-agent           # Builds Linux Tally sync agent binary
 make build-agent-windows   # Cross-compiles static windseal-tally-agent.exe
 ```
 
+## 1b. Full local ERPNext + n8n stack (Docker)
+
+```bash
+make local-up              # Builds image if needed, boots ERPNext v16 + MariaDB + Redis + n8n, seeds demo & imports 6 n8n workflows
+make local-smoke           # Verifies auth, reporting, automations, and Go windseal-tally-agent XML ingest live
+```
+
 ## 2. Build the ERPNext v16 custom image
 
 Uses upstream `frappe/frappe_docker` (`images/layered/Containerfile`) with `infra/apps.json` (`erpnext`, `india_compliance`, `crm`, `erpnext_s3_integration` v16, `tally_migrator`), then layers local `apps/windseal_core`:

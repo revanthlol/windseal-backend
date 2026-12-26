@@ -1,6 +1,7 @@
 [
   {
     "doctype": "Role",
+    "name": "Windseal Admin",
     "role_name": "Windseal Admin",
     "desk_access": 1,
     "two_factor_auth": 1,
@@ -8,6 +9,7 @@
   },
   {
     "doctype": "Role",
+    "name": "Windseal Sales",
     "role_name": "Windseal Sales",
     "desk_access": 1,
     "two_factor_auth": 0,
@@ -15,6 +17,7 @@
   },
   {
     "doctype": "Role",
+    "name": "Windseal Accounts",
     "role_name": "Windseal Accounts",
     "desk_access": 1,
     "two_factor_auth": 0,
@@ -22,6 +25,7 @@
   },
   {
     "doctype": "Role",
+    "name": "Windseal Auditor",
     "role_name": "Windseal Auditor",
     "desk_access": 1,
     "two_factor_auth": 0,
@@ -29,6 +33,7 @@
   },
   {
     "doctype": "Role",
+    "name": "Windseal Tally Agent",
     "role_name": "Windseal Tally Agent",
     "desk_access": 0,
     "two_factor_auth": 0,
@@ -36,6 +41,7 @@
   },
   {
     "doctype": "Role",
+    "name": "Windseal n8n Automation",
     "role_name": "Windseal n8n Automation",
     "desk_access": 0,
     "two_factor_auth": 0,

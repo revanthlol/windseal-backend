@@ -2,6 +2,7 @@ package main
 
 import (
 	"context"
+	"crypto/sha256"
 	"flag"
 	"fmt"
 	"log"
@@ -44,7 +45,8 @@ func main() {
 		if err != nil {
 			log.Fatalf("read xml file: %v", err)
 		}
-		idemKey := fmt.Sprintf("backfill-%s-%d", filepath.Base(*importXMLPath), len(raw))
+		sum := sha256.Sum256(raw)
+		idemKey := fmt.Sprintf("backfill-%s-%x", filepath.Base(*importXMLPath), sum[:8])
 		if err := erpClient.EnqueueBackfill(ctx, string(raw), cfg.TallyCompany, "", 200, idemKey); err != nil {
 			log.Fatalf("enqueue_backfill failed: %v", err)
 		}
